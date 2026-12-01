@@ -78,6 +78,33 @@
   <!-- Dynamic Footer Placeholder -->
   <div id="footer-placeholder"></div>
 
+  <!-- Search Term Tracker (GA4 + Safe Deduplication) -->
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const rawQuery =
+        params.get('q') ||
+        params.get('search') ||
+        params.get('query') ||
+        params.get('s') ||
+        '';
+      const searchTerm = rawQuery.trim();
+
+      if (searchTerm.length >= 2) {
+        const dedupeKey = 'movietb_last_tracked_search';
+        if (sessionStorage.getItem(dedupeKey) !== searchTerm.toLowerCase()) {
+          sessionStorage.setItem(dedupeKey, searchTerm.toLowerCase());
+
+          if (typeof window.gtag === 'function') {
+            window.gtag('event', 'view_search_results', {
+              search_term: searchTerm
+            });
+          }
+        }
+      }
+    })();
+  </script>
+
   <!-- Scripts -->
   <script type="module" src="js/components.js"></script>
   <script type="module" src="js/main.js"></script>
