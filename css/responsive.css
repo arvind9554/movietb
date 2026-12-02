@@ -779,3 +779,12 @@ body {
     order: 3 !important;
   }
 }
+
+
+/* Movie details page action button spacing */
+.movie-details .view-btn,
+.movie-meta .btn-view,
+#view-movie-btn {
+  display: inline-block;
+  margin-bottom: 14px;
+}
