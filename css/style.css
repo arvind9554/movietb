@@ -1945,3 +1945,13 @@ header {
 }
 .blog-content .blog-ad-card { margin: 28px 0; }
 #ad-between .blog-ad-card { margin: 30px 0 0; }
+
+
+
+/* Movie details page action button spacing */
+.movie-details .view-btn,
+.movie-meta .btn-view,
+#view-movie-btn {
+  display: inline-block;
+  margin-bottom: 14px;
+}

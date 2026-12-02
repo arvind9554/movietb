@@ -370,5 +370,26 @@ l.parentNode.insertBefore(s, l);
 })({})
 </script>
 
+<script>
+    // Mobile back (bfcache) aur fullscreen exit par layout/player reset
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) {
+        const iframe = document.querySelector('#video-player-container iframe, .video-wrapper iframe, iframe');
+        if (iframe && iframe.src) {
+          const currentSrc = iframe.src;
+          iframe.src = currentSrc;
+        }
+      }
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && screen.orientation && screen.orientation.unlock) {
+        try {
+          screen.orientation.unlock();
+        } catch (e) {}
+      }
+    });
+  </script>
+
 </body>
 </html>
