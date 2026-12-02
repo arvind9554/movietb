@@ -987,11 +987,14 @@ function initYouTubeTracking() {
               }
 
               if (!progressCheckTimer) {
-                progressCheckTimer = setInterval(function () {
-                  const duration = player.getDuration();
-                  const currentTime = player.getCurrentTime();
-                  if (duration > 0) {
-                    const percent = Math.floor((currentTime / duration) * 100);
+          progressCheckTimer = setInterval(function () {
+            if (!player || typeof player.getDuration !== 'function' || typeof player.getCurrentTime !== 'function') {
+              return;
+            }
+            const duration = Number(player.getDuration()) || 0;
+            const currentTime = Number(player.getCurrentTime()) || 0;
+            if (duration > 0) {
+              const percent = Math.floor((currentTime / duration) * 100);
                     [25, 50, 75].forEach(function (pt) {
                       if (percent >= pt && !trackedPoints[pt]) {
                         trackedPoints[pt] = true;
