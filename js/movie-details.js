@@ -986,47 +986,44 @@ function initYouTubeTracking() {
                 player.hasTrackedStart = true;
               }
 
-              if (!progressCheckTimer) {
+     if (!progressCheckTimer) {
           progressCheckTimer = setInterval(function () {
-            if (!player || typeof player.getDuration !== 'function' || typeof player.getCurrentTime !== 'function') {
-              return;
-            }
-            const duration = Number(player.getDuration()) || 0;
-            const currentTime = Number(player.getCurrentTime()) || 0;
-            if (duration > 0) {
-              const percent = Math.floor((currentTime / duration) * 100);
-                    [25, 50, 75].forEach(function (pt) {
-                      if (percent >= pt && !trackedPoints[pt]) {
-                        trackedPoints[pt] = true;
-                        if (typeof gtag === 'function') {
-                          gtag('event', 'video_progress', {
-                            'video_percent': pt,
-                            'video_title': document.title
-                          });
-                        }
-                      }
-                    });
-                  }
-                }, 1000);
-              }
-            } else if (event.data === YT.PlayerState.PAUSED || event.data === YT.PlayerState.ENDED) {
-              if (progressCheckTimer) {
+            try {
+              const isYTPlayer =
+                typeof window.YT !== 'undefined' &&
+                window.YT.Player &&
+                player instanceof window.YT.Player &&
+                typeof player.getDuration === 'function' &&
+                typeof player.getCurrentTime === 'function';
+
+              if (!isYTPlayer) {
                 clearInterval(progressCheckTimer);
                 progressCheckTimer = null;
+                return;
               }
-              if (event.data === YT.PlayerState.ENDED && typeof gtag === 'function') {
-                gtag('event', 'video_complete', {
-                  'video_title': document.title,
-                  'video_provider': 'youtube'
+
+              const duration = Number(player.getDuration()) || 0;
+              const currentTime = Number(player.getCurrentTime()) || 0;
+              if (duration > 0) {
+                const percent = Math.floor((currentTime / duration) * 100);
+                [25, 50, 75].forEach(function (pt) {
+                  if (percent >= pt && !trackedPoints[pt]) {
+                    trackedPoints[pt] = true;
+                    if (typeof gtag === 'function') {
+                      gtag('event', 'video_progress', {
+                        'video_percent': pt,
+                        'video_title': document.title
+                      });
+                    }
+                  }
                 });
               }
+            } catch (err) {
+              clearInterval(progressCheckTimer);
+              progressCheckTimer = null;
             }
-          }
+          }, 1000);
         }
-      });
-    }
-  }, 500);
-}
 
 // Entry point
 // (Purana "Timer Download Page Redirection Link" code hata diya: wo page load
