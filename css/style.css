@@ -1955,3 +1955,98 @@ header {
   display: inline-block;
   margin-bottom: 14px;
 }
+
+
+.nr-download-btn.poster-telegram-strip {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  opacity: 1 !important;
+  animation: none !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.42);
+  box-shadow:
+    0 0 0 3px rgba(255, 255, 255, 0.09),
+    0 0 18px rgba(255, 255, 255, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 8px 20px rgba(0, 0, 0, 0.42);
+  transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  will-change: transform;
+}
+
+/* Interactive cursor/touch light-glass spot */
+.nr-download-btn.poster-telegram-strip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle 90px at var(--glow-x, 50%) var(--glow-y, 50%),
+    rgba(255, 255, 255, 0.34),
+    rgba(255, 255, 255, 0.08) 45%,
+    transparent 75%
+  );
+  pointer-events: none;
+}
+
+/* Periodic shimmer sweep */
+.nr-download-btn.poster-telegram-strip.is-shimmering::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  left: -65%;
+  width: 45%;
+  height: 140%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.45),
+    transparent
+  );
+  transform: skewX(-22deg);
+  animation: tgShimmerSweep 0.85s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes tgShimmerSweep {
+  0% {
+    left: -65%;
+  }
+  100% {
+    left: 130%;
+  }
+}
+
+.tg-glass-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  transform: scale(0);
+  animation: tgRippleAnim 0.65s ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes tgRippleAnim {
+  to {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .nr-download-btn.poster-telegram-strip {
+    padding: 11px 12px;
+    font-size: 0.86rem;
+    gap: 6px;
+  }
+}

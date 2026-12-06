@@ -210,15 +210,16 @@ function renderNewReleasePage(wrapper, movie, id) {
   const joinUrl = firstPresent(movie.joinLink, TELEGRAM_JOIN_URL);
   const ctaHref = USE_TIMER_PAGE ? `download.html?id=${encodeURIComponent(id)}` : joinUrl;
   const ctaAttrs = USE_TIMER_PAGE ? 'rel="nofollow"' : 'target="_blank" rel="nofollow noopener"';
-  const ctaNote = USE_TIMER_PAGE
-    ? 'Agle page par 12 second ka timer chalega, phir Telegram channel join karke movie paayein.'
-    : 'Telegram channel join karein, movie wahin mil jaayegi.';
 
   wrapper.innerHTML = `
     <div class="nr-detail">
       <div class="nr-poster-col">
         <img class="nr-poster" src="${escapeHtml(poster)}" alt="${escapeHtml(title)}"
           onerror="this.onerror=null;this.src='assets/images/placeholder.jpg';">
+
+        <a class="nr-download-btn poster-telegram-strip" id="nr-download-btn" href="${escapeHtml(ctaHref)}" ${ctaAttrs}>
+          <i class="fa-brands fa-telegram" aria-hidden="true"></i> Get Movie on Telegram
+        </a>
       </div>
 
       <div class="movie-info-card nr-info">
@@ -235,11 +236,6 @@ function renderNewReleasePage(wrapper, movie, id) {
         </div>
 
         ${summary ? `<div class="summary-box">${escapeHtml(summary)}</div>` : ''}
-
-        <a class="nr-download-btn" id="nr-download-btn" href="${escapeHtml(ctaHref)}" ${ctaAttrs}>
-          <i class="fa-brands fa-telegram" aria-hidden="true"></i> Get Movie on Telegram
-        </a>
-        <p class="nr-note">${escapeHtml(ctaNote)}</p>
       </div>
     </div>
 
@@ -258,7 +254,8 @@ function renderNewReleasePage(wrapper, movie, id) {
     </div>
   `;
 
-  document.getElementById('nr-download-btn')?.addEventListener('click', () => {
+ const tgBtn = document.getElementById('nr-download-btn');
+  tgBtn?.addEventListener('click', () => {
     if (typeof gtag === 'function') {
       gtag('event', 'get_movie_click', {
         movie_id: id,
@@ -267,8 +264,80 @@ function renderNewReleasePage(wrapper, movie, id) {
     }
   });
 
-  injectBannerAd();
-  loadRelatedMovies(movie, id);
+  if (typeof initTelegramButtonEffects === 'function') {
+    initTelegramButtonEffects(tgBtn);
+  }
+
+  if (typeof injectBannerAd === 'function') {
+    injectBannerAd();
+  }
+
+  if (typeof loadRelatedMovies === 'function') {
+    loadRelatedMovies(movie, id);
+  }
+}
+
+
+function initTelegramButtonEffects(btn) {
+  if (!btn || btn.dataset.effectsBound === 'true') return;
+  btn.dataset.effectsBound = 'true';
+
+  // 1. Pointer / Touch ke hisaab se interactive light-glass spot & subtle tilt
+  const updatePointerGlow = (clientX, clientY) => {
+    const rect = btn.getBoundingClientRect();
+    const x = Math.max(0, Math.min(clientX - rect.left, rect.width));
+    const y = Math.max(0, Math.min(clientY - rect.top, rect.height));
+    const px = ((x / rect.width) * 100).toFixed(1);
+    const py = ((y / rect.height) * 100).toFixed(1);
+
+    const tiltY = (((x / rect.width) - 0.5) * 8).toFixed(2);
+    const tiltX = (((0.5 - (y / rect.height)) * 8)).toFixed(2);
+
+    btn.style.setProperty('--glow-x', `${px}%`);
+    btn.style.setProperty('--glow-y', `${py}%`);
+    btn.style.transform = `perspective(600px) rotateX(${tiltX}deg) rotateY(${tiltY}deg) translateY(-1px)`;
+  };
+
+  btn.addEventListener('pointermove', (e) => {
+    updatePointerGlow(e.clientX, e.clientY);
+  });
+
+  btn.addEventListener('pointerleave', () => {
+    btn.style.removeProperty('--glow-x');
+    btn.style.removeProperty('--glow-y');
+    btn.style.transform = '';
+  });
+
+  // 2. Periodic shimmer + attention pulse (har 3.2s mein ek clean sweep)
+  const pulseTimer = setInterval(() => {
+    if (!document.body.contains(btn)) {
+      clearInterval(pulseTimer);
+      return;
+    }
+    if (btn.matches(':hover')) return;
+
+    btn.classList.remove('is-shimmering');
+    void btn.offsetWidth; // reflow trigger taaki animation dobara chale
+    btn.classList.add('is-shimmering');
+  }, 3200);
+
+  // 3. Click/Tap par glass ripple wave
+  btn.addEventListener('click', (e) => {
+    const rect = btn.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const x = e.clientX ? e.clientX - rect.left - size / 2 : rect.width / 2 - size / 2;
+    const y = e.clientY ? e.clientY - rect.top - size / 2 : rect.height / 2 - size / 2;
+
+    const ripple = document.createElement('span');
+    ripple.className = 'tg-glass-ripple';
+    ripple.style.width = `${size}px`;
+    ripple.style.height = `${size}px`;
+    ripple.style.left = `${x}px`;
+    ripple.style.top = `${y}px`;
+
+    btn.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 650);
+  });
 }
 
 /* =========================================================
