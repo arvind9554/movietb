@@ -178,7 +178,7 @@
             <div class="dl-ring-num" id="dl-count">12</div>
           </div>
 
-          <p class="dl-msg" id="dl-msg">Telegram link <strong id="dl-secs">12</strong> second me ready hoga. Please is tab ko khula rakhein.</p>
+          <p class="dl-msg" id="dl-msg">Telegram link <strong id="dl-secs">12</strong> It will be ready in seconds. Please keep this tab open.</p>
 
           <a class="dl-btn" id="dl-btn" href="#" target="_blank" rel="nofollow noopener">
             <i class="fa-brands fa-telegram" aria-hidden="true"></i> Join Telegram Channel
@@ -299,7 +299,7 @@
         ring.style.strokeDashoffset = String(CIRC * (1 - left / COUNTDOWN_SECONDS));
 
         if (left > 0) {
-          setMessage(`Telegram link <strong>${left}</strong> second me ready hoga. Please is tab ko khula rakhein.`);
+          setMessage(`Telegram link <strong>${left}</strong> It will be ready in seconds. Please keep this tab open.`);
           return;
         }
 
@@ -315,8 +315,8 @@
       $('dl-ring').style.display = 'none';
 
       if (!url) {
-        console.error('[download] Telegram link set nahi hai (js/site-config.js).');
-        setMessage('Telegram link abhi available nahi hai. Thodi der baad try karein.', 'error');
+        console.error('[download] Telegram link is not set (js/site-config.js).');
+        setMessage('Telegram link is not available at the moment. Please try again later.', 'error');
         return;
       }
 
