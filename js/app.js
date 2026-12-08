@@ -1,6 +1,7 @@
 import { db } from './firebase-config.js';
 import { collection, getDocs, query, where, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 import * as mainModule from './main.js';
+import { registerPublicCacheInvalidation } from './public-cache-invalidation.js';
 
 // Namespace import: agar main.js abhi purani hai (createPosterCard nahi hai) tab
 // bhi homepage nahi tootega, New Releases purane cards me dikh jaayenge.
@@ -36,7 +37,16 @@ function escapeHtml(value) {
 
 const HOMEPAGE_CACHE_TTL_MS = 5 * 60 * 1000;
 const homepageMemoryCache = new Map();
+const homepageRequestCache = new Map();
+const LATEST_TRAILERS_CACHE_KEY = 'movietb:homepage:v1:hero:latest-trailers:7';
+let homepageCacheGeneration = 0;
 let heroRotateTimer = null;
+
+registerPublicCacheInvalidation(() => {
+  homepageCacheGeneration += 1;
+  homepageMemoryCache.clear();
+  homepageRequestCache.clear();
+});
 
 function isValidHomepageDocs(docs) {
   return Array.isArray(docs) && docs.length > 0 &&
@@ -102,16 +112,36 @@ async function getHomepageDocs(cacheKey, fetcher, label) {
   const cached = readHomepageDocsCache(cacheKey);
   if (cached && cached.isFresh) return cached.docs;
 
-  try {
-    const docs = await fetchHomepageDocsWithRetry(fetcher, label);
-    writeHomepageDocsCache(cacheKey, docs);
-    return docs;
-  } catch (error) {
-    if (cached && cached.docs.length) {
-      console.warn(`[MovieTB] ${label} query failed; using cached homepage data.`, error);
-      return cached.docs;
+  const pendingRequest = homepageRequestCache.get(cacheKey);
+  if (pendingRequest) return pendingRequest;
+
+  const generation = homepageCacheGeneration;
+  const request = (async () => {
+    try {
+      const docs = await fetchHomepageDocsWithRetry(fetcher, label);
+      if (generation !== homepageCacheGeneration) {
+        return getHomepageDocs(cacheKey, fetcher, label);
+      }
+      writeHomepageDocsCache(cacheKey, docs);
+      return docs;
+    } catch (error) {
+      if (generation !== homepageCacheGeneration) {
+        return getHomepageDocs(cacheKey, fetcher, label);
+      }
+      if (cached && cached.docs.length) {
+        console.warn(`[MovieTB] ${label} query failed; using cached homepage data.`, error);
+        return cached.docs;
+      }
+      throw error;
     }
-    throw error;
+  })();
+  homepageRequestCache.set(cacheKey, request);
+  try {
+    return await request;
+  } finally {
+    if (homepageRequestCache.get(cacheKey) === request) {
+      homepageRequestCache.delete(cacheKey);
+    }
   }
 }
 
@@ -137,7 +167,7 @@ async function loadHeroCarousel() {
 
   try {
     const docs = await getHomepageDocs(
-      'movietb:homepage:v1:hero:latest-trailers:7',
+      LATEST_TRAILERS_CACHE_KEY,
       async () => {
         const q = query(
           collection(db, 'movies'),
@@ -304,10 +334,14 @@ async function loadCategory(cat) {
   if (!gridContainer) return;
 
   try {
+    const sharedLatestTrailers = catId === 'latest-trailers';
+    const queryLimit = sharedLatestTrailers ? 7 : fetchLimit;
     let docs = await getHomepageDocs(
-      `movietb:homepage:v1:category:${catId}:${fetchLimit}`,
+      sharedLatestTrailers
+        ? LATEST_TRAILERS_CACHE_KEY
+        : `movietb:homepage:v1:category:${catId}:${fetchLimit}`,
       async () => {
-        const q = query(collection(db, "movies"), where("category", "==", catId), limit(fetchLimit));
+        const q = query(collection(db, "movies"), where("category", "==", catId), limit(queryLimit));
         const querySnapshot = await getDocs(q);
         return querySnapshot.docs.map((docSnap) => ({
           id: docSnap.id,
@@ -322,7 +356,9 @@ async function loadCategory(cat) {
       return;
     }
 
-    if (fetchLimit > show) {
+    if (sharedLatestTrailers) {
+      docs = docs.slice(0, show);
+    } else if (fetchLimit > show) {
       docs = docs
         .slice()
         .sort((a, b) => getDocTimestampMs(b) - getDocTimestampMs(a))

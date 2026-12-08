@@ -1,5 +1,6 @@
 import { db, auth } from './firebase-config.js';
 import { TELEGRAM_JOIN_URL } from './site-config.js';
+import { invalidatePublicMovieCaches } from './public-cache-invalidation.js';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import {
   collection,
@@ -201,6 +202,7 @@ async function handleDelete(id) {
 
   try {
     await deleteDoc(doc(db, 'movies', id));
+    invalidatePublicMovieCaches();
     showToast('New Release delete ho gayi.');
     if (editingId === id) resetForm();
     await loadReleases();
@@ -255,6 +257,7 @@ async function handleSubmit(e) {
       });
       showToast('New Release add ho gayi. Homepage par dikhegi.');
     }
+    invalidatePublicMovieCaches();
     resetForm();
     await loadReleases();
   } catch (err) {

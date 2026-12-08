@@ -2,6 +2,7 @@ import { db } from './firebase-config.js';
 import { doc, getDoc, collection, getDocs, query, where, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 import { getYouTubeId } from './main.js';
 import { TELEGRAM_JOIN_URL, USE_TIMER_PAGE } from './site-config.js';
+import { registerPublicCacheInvalidation } from './public-cache-invalidation.js';
 
 const urlParams = new URLSearchParams(window.location.search);
 const movieId = urlParams.get('id');
@@ -24,6 +25,12 @@ const categoryNames = {
 
 const MOVIE_DETAILS_CACHE_TTL_MS = 10 * 60 * 1000;
 const movieDetailsMemoryCache = new Map();
+let movieDetailsCacheGeneration = 0;
+
+registerPublicCacheInvalidation(() => {
+  movieDetailsCacheGeneration += 1;
+  movieDetailsMemoryCache.clear();
+});
 
 async function getMovieDetailsCachedValue(key, fetcher, isValid = () => true) {
   const now = Date.now();
@@ -49,7 +56,11 @@ async function getMovieDetailsCachedValue(key, fetcher, isValid = () => true) {
     // Storage is optional; continue with a normal Firestore fetch.
   }
 
+  const generation = movieDetailsCacheGeneration;
   const value = await fetcher();
+  if (generation !== movieDetailsCacheGeneration) {
+    return getMovieDetailsCachedValue(key, fetcher, isValid);
+  }
   const entry = { expiresAt: Date.now() + MOVIE_DETAILS_CACHE_TTL_MS, value };
   movieDetailsMemoryCache.set(key, entry);
   try {

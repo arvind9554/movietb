@@ -1,6 +1,7 @@
 import { db } from './firebase-config.js';
 import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 import { createMovieCard, renderSkeletonCards } from './main.js';
+import { registerPublicCacheInvalidation } from './public-cache-invalidation.js';
 
 const urlParams = new URLSearchParams(window.location.search);
 const searchQuery = urlParams.get('q');
@@ -11,6 +12,13 @@ const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
 const SEARCH_CATALOG_STORAGE_KEY = 'movietb:search:movie-catalog:v1';
 let movieCatalogMemoryCache = null;
 let movieCatalogMemoryExpiresAt = 0;
+let movieCatalogGeneration = 0;
+
+registerPublicCacheInvalidation(() => {
+  movieCatalogGeneration += 1;
+  movieCatalogMemoryCache = null;
+  movieCatalogMemoryExpiresAt = 0;
+});
 
 function isValidMovieCatalog(value) {
   return Array.isArray(value) && value.every((movie) =>
@@ -56,7 +64,9 @@ async function getMovieCatalog() {
     // Fall through to Firestore when the cache is unavailable or malformed.
   }
 
+  const generation = movieCatalogGeneration;
   const snapshot = await getDocs(collection(db, "movies"));
+  if (generation !== movieCatalogGeneration) return getMovieCatalog();
   const movies = [];
   snapshot.forEach((doc) => {
     const movieData = doc.data();

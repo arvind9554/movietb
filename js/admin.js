@@ -1,5 +1,6 @@
 import { db, auth } from './firebase-config.js';
 import { getYouTubeId } from './main.js';
+import { invalidatePublicMovieCaches } from './public-cache-invalidation.js';
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import {
   collection,
@@ -98,6 +99,7 @@ function formatDate(movie) {
 function invalidateMoviesCache() {
   moviesCache = [];
   moviesFetchPromise = null;
+  invalidatePublicMovieCaches();
 }
 
 async function fetchAllMovies(force = false) {

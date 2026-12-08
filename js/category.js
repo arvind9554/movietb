@@ -10,6 +10,7 @@ import {
   where
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 import * as mainModule from './main.js';
+import { registerPublicCacheInvalidation } from './public-cache-invalidation.js';
 
 const { createMovieCard } = mainModule;
 // Safety: agar main.js abhi purani ho (createPosterCard nahi hai) to page nahi tootega,
@@ -41,6 +42,7 @@ const POSTER_CATEGORIES = ['new-releases'];
 const PAGE_SIZE = 20;
 const CATEGORY_CACHE_TTL_MS = 5 * 60 * 1000;
 const categoryPageMemoryCache = new Map();
+let categoryCacheGeneration = 0;
 
 let categoryContainer = null;
 let loadMoreButton = null;
@@ -48,6 +50,11 @@ let usePosterCards = false;
 let lastLoadedDocId = null;
 let hasMorePages = false;
 let isLoadingMore = false;
+
+registerPublicCacheInvalidation(() => {
+  categoryCacheGeneration += 1;
+  categoryPageMemoryCache.clear();
+});
 
 function getCreatedMs(movie) {
   const createdAt = movie.createdAt;
@@ -91,7 +98,11 @@ async function getCachedCategoryPage(cursorId) {
     // Continue with Firestore when storage is unavailable or malformed.
   }
 
+  const generation = categoryCacheGeneration;
   const value = await fetchCategoryPage(cursorId);
+  if (generation !== categoryCacheGeneration) {
+    return getCachedCategoryPage(cursorId);
+  }
   const entry = { expiresAt: Date.now() + CATEGORY_CACHE_TTL_MS, value };
   categoryPageMemoryCache.set(cacheKey, entry);
   try {
