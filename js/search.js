@@ -78,6 +78,29 @@ function readCachedMovieCatalog(now) {
   return null;
 }
 
+function normalizeSearchText(value) {
+  return String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function containsSearchToken(text, token) {
+  if (/^\d+$/.test(token)) {
+    return new RegExp(`(^|[^a-z0-9])${token}($|[^a-z0-9])`).test(text);
+  }
+  return text.includes(token);
+}
+
+function containsExactSearchPhrase(text, phrase) {
+  const tokens = phrase.split(' ');
+  const firstIsNumber = /^\d+$/.test(tokens[0]);
+  const lastIsNumber = /^\d+$/.test(tokens[tokens.length - 1]);
+  if (!firstIsNumber && !lastIsNumber) return text.includes(phrase);
+
+  const escapedPhrase = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const start = firstIsNumber ? '(^|[^a-z0-9])' : '';
+  const end = lastIsNumber ? '($|[^a-z0-9])' : '';
+  return new RegExp(`${start}${escapedPhrase}${end}`).test(text);
+}
+
 async function getMovieCatalog() {
   const now = Date.now();
   const cached = readCachedMovieCatalog(now);
@@ -121,16 +144,17 @@ async function performSearch() {
 
   if (!container) return;
 
-  const trimmedQuery = (searchQuery || '').trim();
+  const trimmedQuery = (searchQuery || '').trim().replace(/\s+/g, ' ');
+  const cleanQuery = normalizeSearchText(trimmedQuery);
   if (heading) {
     heading.innerText = trimmedQuery ? `Search Results for: "${trimmedQuery}"` : 'Search Results';
   }
 
-  if (!trimmedQuery) {
+  if (!cleanQuery) {
     container.innerHTML = '<p class="loading">Please enter a search term.</p>';
     return;
   }
-  if (trimmedQuery.length < MIN_SEARCH_QUERY_LENGTH) {
+  if (cleanQuery.length < MIN_SEARCH_QUERY_LENGTH) {
     container.innerHTML = `<p class="loading">Please enter at least ${MIN_SEARCH_QUERY_LENGTH} characters.</p>`;
     return;
   }
@@ -140,7 +164,6 @@ async function performSearch() {
 
   try {
     const allMovies = await getMovieCatalog();
-    const cleanQuery = trimmedQuery.toLowerCase();
 
     // Intent Flags
     const isHollywoodTarget = cleanQuery.includes('hollywood');
@@ -160,24 +183,37 @@ async function performSearch() {
     const has2026 = cleanQuery.includes('2026');
 
     // Split query words
-    const queryWords = cleanQuery.split(/\s+/).filter(w => w.length > 0);
+    const queryWords = cleanQuery.split(' ');
+    const isMultiWordQuery = queryWords.length > 1;
+    const restrictToPrimaryFields = isMultiWordQuery ||
+      queryWords.some((word) => word.length === 1 || /^\d+$/.test(word));
 
     let filteredMovies = [];
 
     allMovies.forEach((movie) => {
-      const title = String(movie.title || '').toLowerCase();
-      const cat = String(movie.category || '').toLowerCase();
-      const lang = String(movie.language || '').toLowerCase();
-      const year = String(movie.releaseYear || movie.year || movie.date || '').toLowerCase();
-      const desc = String(movie.description || '').toLowerCase();
-      const type = String(movie.type || '').toLowerCase();
-      const tags = Array.isArray(movie.tags) ? movie.tags.join(' ').toLowerCase() : String(movie.tags || '').toLowerCase();
+      const title = normalizeSearchText(movie.title);
+      const normalizedTitle = normalizeSearchText(movie.normalizedTitle);
+      const aliases = Array.isArray(movie.aliases) ? movie.aliases : [movie.aliases];
+      const primaryText = normalizeSearchText(
+        [title, normalizedTitle, ...aliases.map(normalizeSearchText)].filter(Boolean).join(' ')
+      );
+      const cat = normalizeSearchText(movie.category);
+      const lang = normalizeSearchText(movie.language);
+      const year = normalizeSearchText(movie.releaseYear || movie.year || movie.date);
+      const desc = normalizeSearchText(movie.description);
+      const type = normalizeSearchText(movie.type);
+      const tags = normalizeSearchText(Array.isArray(movie.tags) ? movie.tags.join(' ') : movie.tags);
 
       const fullMovieText = `${title} ${cat} ${lang} ${year} ${desc} ${tags} ${type}`;
-
-      // Check direct title match or word-level matches
-      const hasDirectTitleMatch = title.includes(cleanQuery) || queryWords.every(word => title.includes(word));
-      const hasFullTextMatch = queryWords.some(word => fullMovieText.includes(word));
+      const hasExactPhraseMatch = containsExactSearchPhrase(primaryText, cleanQuery);
+      const hasAllPrimaryWords = queryWords.every((word) => containsSearchToken(primaryText, word));
+      const hasAllTitleWords = queryWords.every((word) => containsSearchToken(title, word));
+      const hasDirectTitleMatch = hasExactPhraseMatch || hasAllTitleWords;
+      const hasSearchMatch = isMultiWordQuery
+        ? hasExactPhraseMatch || hasAllPrimaryWords
+        : restrictToPrimaryFields
+          ? containsSearchToken(primaryText, cleanQuery)
+          : fullMovieText.includes(cleanQuery);
 
       // 🛑 STRICT EXCLUSIONS (Bypass if query matches movie title)
       if (!hasDirectTitleMatch) {
@@ -192,30 +228,17 @@ async function performSearch() {
         }
       }
 
+      if (!hasSearchMatch) return;
+
       let score = 0;
+      if (title === cleanQuery) score = 400;
+      else if (title.startsWith(cleanQuery)) score = 350;
+      else if (hasExactPhraseMatch) score = 300;
+      else if (hasAllTitleWords) score = 200;
+      else if (hasAllPrimaryWords) score = 100;
+      else score = 10;
 
-      // Exact & Partial Title Match Boosting
-      if (title === cleanQuery) score += 100;
-      else if (title.includes(cleanQuery)) score += 60;
-      else if (hasDirectTitleMatch) score += 40;
-
-      // Word level matching
-      let matchedWordCount = 0;
-      queryWords.forEach((word) => {
-        if (fullMovieText.includes(word)) {
-          matchedWordCount++;
-          if (title.includes(word)) score += 15;
-          else score += 5;
-        }
-      });
-
-      if (matchedWordCount === queryWords.length) {
-        score += 20;
-      }
-
-      if (score > 0) {
-        filteredMovies.push({ movie, score });
-      }
+      filteredMovies.push({ movie, score });
     });
 
     filteredMovies.sort((a, b) => b.score - a.score);
@@ -224,7 +247,7 @@ async function performSearch() {
     if (matchedMovies.length > 0) {
       renderMoviesList(container, matchedMovies.slice(0, MAX_SEARCH_RESULTS));
     } else {
-      showFallback(container, allMovies, `No exact matches for "${searchQuery}". Here are recommended movies:`, 'Recommended');
+      container.innerHTML = '<p class="loading">No matching movies found.</p>';
     }
 
   } catch (error) {
@@ -238,21 +261,6 @@ function renderMoviesList(container, movies) {
   movies.forEach((movie) => {
     html += createMovieCard(movie, movie.id);
   });
-  container.innerHTML = html;
-}
-
-function showFallback(container, allMovies, message, categoryType) {
-  const fallbackMovies = allMovies.slice(0, 8);
-
-  let html = `
-    <div style="grid-column: 1 / -1; margin-bottom: 12px; color: #b3b3b3;">
-      <p>${message}</p>
-    </div>
-  `;
-  fallbackMovies.forEach((movie) => {
-    html += createMovieCard(movie, movie.id);
-  });
-
   container.innerHTML = html;
 }
 
