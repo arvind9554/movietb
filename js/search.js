@@ -9,6 +9,7 @@ const searchQuery = urlParams.get('q');
 const MIN_SEARCH_QUERY_LENGTH = 2;
 const MAX_SEARCH_RESULTS = 40;
 const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
+const SEARCH_READ_TIMEOUT_MS = 10 * 1000;
 const SEARCH_CATALOG_STORAGE_KEY = 'movietb:search:movie-catalog:v1';
 let movieCatalogMemoryCache = null;
 let movieCatalogMemoryExpiresAt = 0;
@@ -41,41 +42,77 @@ function cacheMovieCatalog(movies) {
   }
 }
 
-async function getMovieCatalog() {
-  const now = Date.now();
-  if (movieCatalogMemoryCache && movieCatalogMemoryExpiresAt > now) {
-    return movieCatalogMemoryCache;
+function removeStoredMovieCatalog() {
+  try {
+    sessionStorage.removeItem(SEARCH_CATALOG_STORAGE_KEY);
+  } catch (error) {
+    // Storage cleanup is optional.
   }
-  movieCatalogMemoryCache = null;
+}
+
+function readCachedMovieCatalog(now) {
+  if (isValidMovieCatalog(movieCatalogMemoryCache)) {
+    return {
+      movies: movieCatalogMemoryCache,
+      isFresh: movieCatalogMemoryExpiresAt > now
+    };
+  }
 
   try {
     const serialized = sessionStorage.getItem(SEARCH_CATALOG_STORAGE_KEY);
-    if (serialized) {
-      const entry = JSON.parse(serialized);
-      if (entry && Number.isFinite(entry.expiresAt) && entry.expiresAt > now &&
-          isValidMovieCatalog(entry.movies)) {
-        movieCatalogMemoryCache = entry.movies;
-        movieCatalogMemoryExpiresAt = entry.expiresAt;
-        return movieCatalogMemoryCache;
-      }
-      sessionStorage.removeItem(SEARCH_CATALOG_STORAGE_KEY);
+    if (!serialized) return null;
+
+    const entry = JSON.parse(serialized);
+    if (entry && Number.isFinite(entry.expiresAt) && isValidMovieCatalog(entry.movies)) {
+      movieCatalogMemoryCache = entry.movies;
+      movieCatalogMemoryExpiresAt = entry.expiresAt;
+      return { movies: entry.movies, isFresh: entry.expiresAt > now };
     }
+
+    removeStoredMovieCatalog();
   } catch (error) {
-    // Fall through to Firestore when the cache is unavailable or malformed.
+    // Fall through to Firestore when storage is unavailable or malformed.
+    removeStoredMovieCatalog();
   }
 
+  return null;
+}
+
+async function getMovieCatalog() {
+  const now = Date.now();
+  const cached = readCachedMovieCatalog(now);
+  if (cached && cached.isFresh) return cached.movies;
+
   const generation = movieCatalogGeneration;
-  const snapshot = await getDocs(collection(db, "movies"));
-  if (generation !== movieCatalogGeneration) return getMovieCatalog();
-  const movies = [];
-  snapshot.forEach((doc) => {
-    const movieData = doc.data();
-    if (movieData && movieData.title) {
-      movies.push({ id: doc.id, ...movieData });
+  try {
+    let timeoutId;
+    const snapshot = await Promise.race([
+      getDocs(collection(db, "movies")),
+      new Promise((resolve, reject) => {
+        timeoutId = setTimeout(
+          () => reject(new Error('Search catalog read timed out.')),
+          SEARCH_READ_TIMEOUT_MS
+        );
+      })
+    ]).finally(() => clearTimeout(timeoutId));
+
+    if (generation !== movieCatalogGeneration) return getMovieCatalog();
+    const movies = [];
+    snapshot.forEach((doc) => {
+      const movieData = doc.data();
+      if (movieData && movieData.title) {
+        movies.push({ id: doc.id, ...movieData });
+      }
+    });
+    cacheMovieCatalog(movies);
+    return movies;
+  } catch (error) {
+    if (cached && cached.movies.length) {
+      console.warn('[MovieTB] Search catalog read failed; using cached results.', error);
+      return cached.movies;
     }
-  });
-  cacheMovieCatalog(movies);
-  return movies;
+    throw error;
+  }
 }
 
 async function performSearch() {
