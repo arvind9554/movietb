@@ -209,8 +209,10 @@ async function performSearch() {
       const hasAllPrimaryWords = queryWords.every((word) => containsSearchToken(primaryText, word));
       const hasAllTitleWords = queryWords.every((word) => containsSearchToken(title, word));
       const hasDirectTitleMatch = hasExactPhraseMatch || hasAllTitleWords;
+      const hasStrictMultiWordMatch = isMultiWordQuery &&
+        (hasExactPhraseMatch || hasAllPrimaryWords);
       const hasSearchMatch = isMultiWordQuery
-        ? hasExactPhraseMatch || hasAllPrimaryWords
+        ? hasStrictMultiWordMatch
         : restrictToPrimaryFields
           ? containsSearchToken(primaryText, cleanQuery)
           : fullMovieText.includes(cleanQuery);
