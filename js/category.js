@@ -24,7 +24,13 @@ if (!mainModule.createPosterCard) {
 }
 
 const urlParams = new URLSearchParams(window.location.search);
-const catParam = urlParams.get('cat');
+const normalizedCatParam = String(urlParams.get('cat') || '')
+  .trim()
+  .toLowerCase()
+  .replace(/[\s_]+/g, '-');
+const catParam = normalizedCatParam === 'bhojpuri'
+  ? 'bhojpuri-movies'
+  : normalizedCatParam;
 
 const headingMap = {
   'latest-trailers': 'Latest Trailers',
