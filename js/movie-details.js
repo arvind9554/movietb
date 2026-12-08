@@ -23,7 +23,7 @@ const categoryNames = {
   'bhojpuri-movies': 'Bhojpuri Movies',
 };
 
-const MOVIE_DETAILS_CACHE_TTL_MS = 10 * 60 * 1000;
+const MOVIE_DETAILS_CACHE_TTL_MS = 15 * 60 * 1000;
 const movieDetailsMemoryCache = new Map();
 let movieDetailsCacheGeneration = 0;
 
@@ -42,7 +42,7 @@ async function getMovieDetailsCachedValue(key, fetcher, isValid = () => true) {
 
   const storageKey = `movietb:movie-details:${key}:v1`;
   try {
-    const serialized = sessionStorage.getItem(storageKey);
+    const serialized = localStorage.getItem(storageKey);
     if (serialized) {
       const entry = JSON.parse(serialized);
       if (entry && Number.isFinite(entry.expiresAt) && entry.expiresAt > now &&
@@ -50,7 +50,7 @@ async function getMovieDetailsCachedValue(key, fetcher, isValid = () => true) {
         movieDetailsMemoryCache.set(key, entry);
         return entry.value;
       }
-      sessionStorage.removeItem(storageKey);
+      localStorage.removeItem(storageKey);
     }
   } catch (error) {
     // Storage is optional; continue with a normal Firestore fetch.
@@ -64,7 +64,7 @@ async function getMovieDetailsCachedValue(key, fetcher, isValid = () => true) {
   const entry = { expiresAt: Date.now() + MOVIE_DETAILS_CACHE_TTL_MS, value };
   movieDetailsMemoryCache.set(key, entry);
   try {
-    sessionStorage.setItem(storageKey, JSON.stringify(entry));
+    localStorage.setItem(storageKey, JSON.stringify(entry));
   } catch (error) {
     // A storage failure must not discard the fetched value.
   }

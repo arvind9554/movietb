@@ -35,7 +35,7 @@ function escapeHtml(value) {
     .replace(/"/g, '&quot;');
 }
 
-const HOMEPAGE_CACHE_TTL_MS = 5 * 60 * 1000;
+const HOMEPAGE_CACHE_TTL_MS = 15 * 60 * 1000;
 const homepageMemoryCache = new Map();
 const homepageRequestCache = new Map();
 const LATEST_TRAILERS_CACHE_KEY = 'movietb:homepage:v1:hero:latest-trailers:7';
@@ -62,14 +62,14 @@ function readHomepageDocsCache(cacheKey) {
   homepageMemoryCache.delete(cacheKey);
 
   try {
-    const serialized = sessionStorage.getItem(cacheKey);
+    const serialized = localStorage.getItem(cacheKey);
     if (serialized) {
       const entry = JSON.parse(serialized);
       if (entry && Number.isFinite(entry.expiresAt) && isValidHomepageDocs(entry.docs)) {
         homepageMemoryCache.set(cacheKey, entry);
         return { docs: entry.docs, isFresh: entry.expiresAt > Date.now() };
       }
-      sessionStorage.removeItem(cacheKey);
+      localStorage.removeItem(cacheKey);
     }
   } catch (error) {
     // Continue to Firestore when storage is unavailable or malformed.
@@ -82,7 +82,7 @@ function writeHomepageDocsCache(cacheKey, docs) {
   if (!isValidHomepageDocs(docs)) {
     homepageMemoryCache.delete(cacheKey);
     try {
-      sessionStorage.removeItem(cacheKey);
+      localStorage.removeItem(cacheKey);
     } catch (error) {
       // Cache cleanup is optional.
     }
@@ -92,7 +92,7 @@ function writeHomepageDocsCache(cacheKey, docs) {
   const entry = { expiresAt: Date.now() + HOMEPAGE_CACHE_TTL_MS, docs };
   homepageMemoryCache.set(cacheKey, entry);
   try {
-    sessionStorage.setItem(cacheKey, JSON.stringify(entry));
+    localStorage.setItem(cacheKey, JSON.stringify(entry));
   } catch (error) {
     // Keep using the in-memory result if browser storage is unavailable.
   }

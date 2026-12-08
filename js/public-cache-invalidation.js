@@ -2,24 +2,29 @@ const PUBLIC_CACHE_PREFIXES = [
   'movietb:homepage:v1:',
   'movietb:category-page:v1:',
   'movietb:search:',
-  'movietb:movie-details:'
+  'movietb:movie-details:',
+  'movietb:download:',
+  'movietb:blog-post:'
 ];
 const INVALIDATION_KEY = 'movietb:public-cache-invalidation:v1';
 const INVALIDATION_EVENT = 'movietb:public-cache-invalidated';
 
 function clearStoredPublicCaches() {
-  try {
-    const keys = [];
-    for (let index = 0; index < sessionStorage.length; index += 1) {
-      const key = sessionStorage.key(index);
-      if (key && PUBLIC_CACHE_PREFIXES.some((prefix) => key.startsWith(prefix))) {
-        keys.push(key);
+  ['sessionStorage', 'localStorage'].forEach((storageName) => {
+    try {
+      const storage = window[storageName];
+      const keys = [];
+      for (let index = 0; index < storage.length; index += 1) {
+        const key = storage.key(index);
+        if (key && PUBLIC_CACHE_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+          keys.push(key);
+        }
       }
+      keys.forEach((key) => storage.removeItem(key));
+    } catch (error) {
+      console.warn(`[MovieTB] Could not clear public ${storageName} caches.`, error);
     }
-    keys.forEach((key) => sessionStorage.removeItem(key));
-  } catch (error) {
-    console.warn('[MovieTB] Could not clear public session caches.', error);
-  }
+  });
 }
 
 function readInvalidationToken() {

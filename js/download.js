@@ -1,8 +1,18 @@
 import { db } from './firebase-config.js';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import { registerPublicCacheInvalidation } from './public-cache-invalidation.js';
 
 const urlParams = new URLSearchParams(window.location.search);
 const movieId = urlParams.get('id');
+
+const DOWNLOAD_CACHE_TTL_MS = 15 * 60 * 1000;
+const downloadMovieMemoryCache = new Map();
+let downloadCacheGeneration = 0;
+
+registerPublicCacheInvalidation(() => {
+  downloadCacheGeneration += 1;
+  downloadMovieMemoryCache.clear();
+});
 
 const titleEl = document.getElementById('dl-title');
 const metaEl = document.getElementById('dl-meta');
@@ -12,6 +22,47 @@ const btnDownload = document.getElementById('btn-download');
 
 let targetWorkerUrl = "";
 
+async function getCachedDownloadMovie(id) {
+  const cacheKey = `movietb:download:movie:${encodeURIComponent(id)}:v1`;
+  const now = Date.now();
+  const memoryEntry = downloadMovieMemoryCache.get(cacheKey);
+  if (memoryEntry && memoryEntry.expiresAt > now) return memoryEntry.value;
+  downloadMovieMemoryCache.delete(cacheKey);
+
+  try {
+    const serialized = localStorage.getItem(cacheKey);
+    if (serialized) {
+      const entry = JSON.parse(serialized);
+      const isValidMovie = entry && (entry.value === null ||
+        (typeof entry.value === 'object' && !Array.isArray(entry.value)));
+      if (entry && Number.isFinite(entry.expiresAt) && entry.expiresAt > now &&
+          isValidMovie) {
+        downloadMovieMemoryCache.set(cacheKey, entry);
+        return entry.value;
+      }
+      localStorage.removeItem(cacheKey);
+    }
+  } catch (error) {
+    console.warn('[MovieTB] Download cache read failed; fetching the movie.', error);
+  }
+
+  const generation = downloadCacheGeneration;
+  const snapshot = await getDoc(doc(db, 'movies', id));
+  const value = snapshot.exists() ? snapshot.data() : null;
+  if (generation !== downloadCacheGeneration) {
+    return getCachedDownloadMovie(id);
+  }
+
+  const entry = { expiresAt: Date.now() + DOWNLOAD_CACHE_TTL_MS, value };
+  downloadMovieMemoryCache.set(cacheKey, entry);
+  try {
+    localStorage.setItem(cacheKey, JSON.stringify(entry));
+  } catch (error) {
+    console.warn('[MovieTB] Download cache write failed; keeping the movie in memory.', error);
+  }
+  return value;
+}
+
 async function initDownloadPage() {
   if (!movieId) {
     titleEl.textContent = "Invalid Movie Link";
@@ -20,11 +71,9 @@ async function initDownloadPage() {
   }
 
   try {
-    const movieRef = doc(db, "movies", movieId);
-    const snap = await getDoc(movieRef);
+    const data = await getCachedDownloadMovie(movieId);
 
-    if (snap.exists()) {
-      const data = snap.data();
+    if (data) {
       const msgId = data.telegramMsgId || data.messageId || data.msgId;
 
       titleEl.textContent = data.title || "Movie Download";

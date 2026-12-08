@@ -8,7 +8,7 @@ const searchQuery = urlParams.get('q');
 
 const MIN_SEARCH_QUERY_LENGTH = 2;
 const MAX_SEARCH_RESULTS = 40;
-const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
+const SEARCH_CACHE_TTL_MS = 15 * 60 * 1000;
 const SEARCH_READ_TIMEOUT_MS = 10 * 1000;
 const SEARCH_CATALOG_STORAGE_KEY = 'movietb:search:movie-catalog:v2';
 let movieCatalogMemoryCache = null;
@@ -36,7 +36,7 @@ function cacheMovieCatalog(movies) {
   movieCatalogMemoryExpiresAt = entry.expiresAt;
 
   try {
-    sessionStorage.setItem(SEARCH_CATALOG_STORAGE_KEY, JSON.stringify(entry));
+    localStorage.setItem(SEARCH_CATALOG_STORAGE_KEY, JSON.stringify(entry));
   } catch (error) {
     // Keep using the in-memory result if browser storage is unavailable.
   }
@@ -44,7 +44,7 @@ function cacheMovieCatalog(movies) {
 
 function removeStoredMovieCatalog() {
   try {
-    sessionStorage.removeItem(SEARCH_CATALOG_STORAGE_KEY);
+    localStorage.removeItem(SEARCH_CATALOG_STORAGE_KEY);
   } catch (error) {
     // Storage cleanup is optional.
   }
@@ -59,7 +59,7 @@ function readCachedMovieCatalog(now) {
   }
 
   try {
-    const serialized = sessionStorage.getItem(SEARCH_CATALOG_STORAGE_KEY);
+    const serialized = localStorage.getItem(SEARCH_CATALOG_STORAGE_KEY);
     if (!serialized) return null;
 
     const entry = JSON.parse(serialized);

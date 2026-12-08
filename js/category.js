@@ -40,7 +40,7 @@ const headingMap = {
 // Sirf in categories me portrait poster cards dikhenge
 const POSTER_CATEGORIES = ['new-releases'];
 const PAGE_SIZE = 20;
-const CATEGORY_CACHE_TTL_MS = 5 * 60 * 1000;
+const CATEGORY_CACHE_TTL_MS = 15 * 60 * 1000;
 const categoryPageMemoryCache = new Map();
 let categoryCacheGeneration = 0;
 
@@ -84,7 +84,7 @@ async function getCachedCategoryPage(cursorId) {
   categoryPageMemoryCache.delete(cacheKey);
 
   try {
-    const serialized = sessionStorage.getItem(cacheKey);
+    const serialized = localStorage.getItem(cacheKey);
     if (serialized) {
       const entry = JSON.parse(serialized);
       if (entry && Number.isFinite(entry.expiresAt) && entry.expiresAt > now &&
@@ -92,7 +92,7 @@ async function getCachedCategoryPage(cursorId) {
         categoryPageMemoryCache.set(cacheKey, entry);
         return entry.value;
       }
-      sessionStorage.removeItem(cacheKey);
+      localStorage.removeItem(cacheKey);
     }
   } catch (error) {
     // Continue with Firestore when storage is unavailable or malformed.
@@ -106,7 +106,7 @@ async function getCachedCategoryPage(cursorId) {
   const entry = { expiresAt: Date.now() + CATEGORY_CACHE_TTL_MS, value };
   categoryPageMemoryCache.set(cacheKey, entry);
   try {
-    sessionStorage.setItem(cacheKey, JSON.stringify(entry));
+    localStorage.setItem(cacheKey, JSON.stringify(entry));
   } catch (error) {
     // Keep using the fetched page in memory if storage is unavailable.
   }

@@ -285,9 +285,21 @@
     // taaki Firebase fail ho to bhi article hamesha dikhe.
     // blogs-data.js update karne par ?v= number badha dena (cache bust).
     import { blogs } from './js/blogs-data.js?v=2';
+    import { registerPublicCacheInvalidation } from './js/public-cache-invalidation.js';
 
     const SITE = 'https://www.movietb.com';
     const HIDE_KEYWORD_LINE = true; // article ke end ki visible "SEO Keywords:" line chhupane ke liye
+    const RECOMMENDED_MOVIES_CACHE_KEY = 'movietb:blog-post:recommended-movies:v1';
+    const RECOMMENDED_MOVIES_CACHE_TTL_MS = 15 * 60 * 1000;
+    let recommendedMoviesMemoryCache = null;
+    let recommendedMoviesMemoryExpiresAt = 0;
+    let recommendedMoviesCacheGeneration = 0;
+
+    registerPublicCacheInvalidation(() => {
+      recommendedMoviesCacheGeneration += 1;
+      recommendedMoviesMemoryCache = null;
+      recommendedMoviesMemoryExpiresAt = 0;
+    });
 
     const params = new URLSearchParams(window.location.search);
     const id = parseInt(params.get('id'), 10);
@@ -351,6 +363,58 @@
       return out;
     }
 
+    function isValidRecommendedMovieCatalog(value) {
+      return Array.isArray(value) && value.every((movie) =>
+        movie && typeof movie === 'object' && !Array.isArray(movie) &&
+        typeof movie.id === 'string'
+      );
+    }
+
+    async function getRecommendedMovieCatalog() {
+      const now = Date.now();
+      if (isValidRecommendedMovieCatalog(recommendedMoviesMemoryCache) &&
+          recommendedMoviesMemoryExpiresAt > now) {
+        return recommendedMoviesMemoryCache;
+      }
+
+      try {
+        const serialized = localStorage.getItem(RECOMMENDED_MOVIES_CACHE_KEY);
+        if (serialized) {
+          const entry = JSON.parse(serialized);
+          if (entry && Number.isFinite(entry.expiresAt) && entry.expiresAt > now &&
+              isValidRecommendedMovieCatalog(entry.movies)) {
+            recommendedMoviesMemoryCache = entry.movies;
+            recommendedMoviesMemoryExpiresAt = entry.expiresAt;
+            return entry.movies;
+          }
+          localStorage.removeItem(RECOMMENDED_MOVIES_CACHE_KEY);
+        }
+      } catch (error) {
+        console.warn('[MovieTB] Recommended movie cache read failed; fetching movies.', error);
+      }
+
+      const generation = recommendedMoviesCacheGeneration;
+      const { db } = await import('./js/firebase-config.js');
+      const { collection, getDocs, query, limit } =
+        await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
+      const snapshot = await getDocs(query(collection(db, 'movies'), limit(100)));
+      const movies = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+
+      if (generation !== recommendedMoviesCacheGeneration) {
+        return getRecommendedMovieCatalog();
+      }
+
+      const entry = { expiresAt: Date.now() + RECOMMENDED_MOVIES_CACHE_TTL_MS, movies };
+      recommendedMoviesMemoryCache = movies;
+      recommendedMoviesMemoryExpiresAt = entry.expiresAt;
+      try {
+        localStorage.setItem(RECOMMENDED_MOVIES_CACHE_KEY, JSON.stringify(entry));
+      } catch (error) {
+        console.warn('[MovieTB] Recommended movie cache write failed; keeping movies in memory.', error);
+      }
+      return movies;
+    }
+
     function updateSEO(b) {
       const url = `${SITE}/blog-post.html?id=${b.id}`;
       const title = `${b.title} - MovieTB`;
@@ -410,19 +474,11 @@
       titleElem.textContent = `Recommended ${categoryName} Movies`;
 
       try {
-        const { db } = await import('./js/firebase-config.js');
-        const { collection, getDocs, query, limit } =
-          await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
-
-        const snap = await getDocs(query(collection(db, "movies"), limit(100)));
-
-        if (snap.empty) {
+        const allMovies = await getRecommendedMovieCatalog();
+        if (!allMovies.length) {
           moviesContainer.innerHTML = `<p style="color:#94a3b8; grid-column:1/-1;">No movies found.</p>`;
           return;
         }
-
-        const allMovies = [];
-        snap.forEach(d => allMovies.push({ id: d.id, ...d.data() }));
 
         const targetTag = normalizeCategory(categoryName);
         let filtered = allMovies.filter(m => {
