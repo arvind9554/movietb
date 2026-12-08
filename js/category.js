@@ -10,7 +10,7 @@ import {
   where
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 import * as mainModule from './main.js';
-import { registerPublicCacheInvalidation } from './public-cache-invalidation.js';
+import { registerPublicCacheInvalidation } from './public-cache-invalidation.js?v=2';
 
 const { createMovieCard } = mainModule;
 // Safety: agar main.js abhi purani ho (createPosterCard nahi hai) to page nahi tootega,

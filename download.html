@@ -241,7 +241,7 @@
     import { db } from './js/firebase-config.js';
     import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
     import * as siteConfig from './js/site-config.js';
-    import { registerPublicCacheInvalidation } from './js/public-cache-invalidation.js';
+    import { registerPublicCacheInvalidation } from './js/public-cache-invalidation.js?v=2';
 
     const DOWNLOAD_CACHE_TTL_MS = 15 * 60 * 1000;
     const downloadMovieMemoryCache = new Map();
