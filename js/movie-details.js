@@ -22,6 +22,44 @@ const categoryNames = {
   'bhojpuri-movies': 'Bhojpuri Movies',
 };
 
+const MOVIE_DETAILS_CACHE_TTL_MS = 10 * 60 * 1000;
+const movieDetailsMemoryCache = new Map();
+
+async function getMovieDetailsCachedValue(key, fetcher, isValid = () => true) {
+  const now = Date.now();
+  const memoryEntry = movieDetailsMemoryCache.get(key);
+  if (memoryEntry && memoryEntry.expiresAt > now && isValid(memoryEntry.value)) {
+    return memoryEntry.value;
+  }
+  movieDetailsMemoryCache.delete(key);
+
+  const storageKey = `movietb:movie-details:${key}:v1`;
+  try {
+    const serialized = sessionStorage.getItem(storageKey);
+    if (serialized) {
+      const entry = JSON.parse(serialized);
+      if (entry && Number.isFinite(entry.expiresAt) && entry.expiresAt > now &&
+          Object.prototype.hasOwnProperty.call(entry, 'value') && isValid(entry.value)) {
+        movieDetailsMemoryCache.set(key, entry);
+        return entry.value;
+      }
+      sessionStorage.removeItem(storageKey);
+    }
+  } catch (error) {
+    // Storage is optional; continue with a normal Firestore fetch.
+  }
+
+  const value = await fetcher();
+  const entry = { expiresAt: Date.now() + MOVIE_DETAILS_CACHE_TTL_MS, value };
+  movieDetailsMemoryCache.set(key, entry);
+  try {
+    sessionStorage.setItem(storageKey, JSON.stringify(entry));
+  } catch (error) {
+    // A storage failure must not discard the fetched value.
+  }
+  return value;
+}
+
 async function loadMovieDetails() {
   const wrapper = document.getElementById('movie-content-wrapper');
 
@@ -34,14 +72,16 @@ async function loadMovieDetails() {
 
   try {
     const docRef = doc(db, "movies", movieId);
-    const docSnap = await getDoc(docRef);
+    const movie = await getMovieDetailsCachedValue(`movie:${movieId}`, async () => {
+      const docSnap = await getDoc(docRef);
+      return docSnap.exists() ? docSnap.data() : null;
+    }, (value) => value === null ||
+      (typeof value === 'object' && !Array.isArray(value)));
 
-    if (!docSnap.exists()) {
+    if (!movie) {
       wrapper.innerHTML = `<p class="loading">Movie post does not exist.</p>`;
       return;
     }
-
-    const movie = docSnap.data();
 
     document.title = `${movie.title || 'Movie'} - MovieTB`;
 
@@ -967,15 +1007,28 @@ async function loadRelatedMovies(movie, currentId) {
   }
 
   try {
-    const q = query(
-      collection(db, 'movies'),
-      where('category', '==', category),
-      limit(40)
-    );
-    const snapshot = await getDocs(q);
-    const related = shuffleOnce(
-      snapshot.docs.filter((item) => item.id !== currentId)
-    ).slice(0, 10);
+    const relatedMovies = await getMovieDetailsCachedValue(`related:${category}`, async () => {
+      const q = query(
+        collection(db, 'movies'),
+        where('category', '==', category),
+        limit(14)
+      );
+      const snapshot = await getDocs(q);
+      return snapshot.docs.map((item) => ({ id: item.id, data: item.data() }));
+    }, (value) => Array.isArray(value) && value.every((item) =>
+      item && typeof item.id === 'string' && item.data &&
+      typeof item.data === 'object' && !Array.isArray(item.data)
+    ));
+    const seenTitles = new Set();
+    const related = shuffleOnce(relatedMovies)
+      .filter((item) => item.id !== currentId)
+      .filter((item) => {
+        const title = String(firstPresent(item.data.title, 'Untitled')).trim().toLowerCase();
+        if (seenTitles.has(title)) return false;
+        seenTitles.add(title);
+        return true;
+      })
+      .slice(0, 10);
 
     if (!related.length) {
       grid.innerHTML = `<p class="movietb-related-status">No other titles in this category yet.</p>`;
@@ -983,7 +1036,7 @@ async function loadRelatedMovies(movie, currentId) {
     }
 
     grid.innerHTML = related.map((item) => {
-      const data = item.data();
+      const data = item.data;
       const poster = resolveRelatedPoster(data);
       const title = firstPresent(data.title, 'Untitled');
       const meta = firstPresent(

@@ -5,36 +5,95 @@ import { createMovieCard, renderSkeletonCards } from './main.js';
 const urlParams = new URLSearchParams(window.location.search);
 const searchQuery = urlParams.get('q');
 
+const MIN_SEARCH_QUERY_LENGTH = 2;
+const MAX_SEARCH_RESULTS = 40;
+const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
+const SEARCH_CATALOG_STORAGE_KEY = 'movietb:search:movie-catalog:v1';
+let movieCatalogMemoryCache = null;
+let movieCatalogMemoryExpiresAt = 0;
+
+function isValidMovieCatalog(value) {
+  return Array.isArray(value) && value.every((movie) =>
+    movie && typeof movie === 'object' && !Array.isArray(movie) && movie.title
+  );
+}
+
+function cacheMovieCatalog(movies) {
+  const entry = {
+    expiresAt: Date.now() + SEARCH_CACHE_TTL_MS,
+    movies
+  };
+  movieCatalogMemoryCache = movies;
+  movieCatalogMemoryExpiresAt = entry.expiresAt;
+
+  try {
+    sessionStorage.setItem(SEARCH_CATALOG_STORAGE_KEY, JSON.stringify(entry));
+  } catch (error) {
+    // Keep using the in-memory result if browser storage is unavailable.
+  }
+}
+
+async function getMovieCatalog() {
+  const now = Date.now();
+  if (movieCatalogMemoryCache && movieCatalogMemoryExpiresAt > now) {
+    return movieCatalogMemoryCache;
+  }
+  movieCatalogMemoryCache = null;
+
+  try {
+    const serialized = sessionStorage.getItem(SEARCH_CATALOG_STORAGE_KEY);
+    if (serialized) {
+      const entry = JSON.parse(serialized);
+      if (entry && Number.isFinite(entry.expiresAt) && entry.expiresAt > now &&
+          isValidMovieCatalog(entry.movies)) {
+        movieCatalogMemoryCache = entry.movies;
+        movieCatalogMemoryExpiresAt = entry.expiresAt;
+        return movieCatalogMemoryCache;
+      }
+      sessionStorage.removeItem(SEARCH_CATALOG_STORAGE_KEY);
+    }
+  } catch (error) {
+    // Fall through to Firestore when the cache is unavailable or malformed.
+  }
+
+  const snapshot = await getDocs(collection(db, "movies"));
+  const movies = [];
+  snapshot.forEach((doc) => {
+    const movieData = doc.data();
+    if (movieData && movieData.title) {
+      movies.push({ id: doc.id, ...movieData });
+    }
+  });
+  cacheMovieCatalog(movies);
+  return movies;
+}
+
 async function performSearch() {
   const container = document.getElementById('search-results-grid');
   const heading = document.getElementById('search-query-heading');
 
   if (!container) return;
 
+  const trimmedQuery = (searchQuery || '').trim();
   if (heading) {
-    heading.innerText = searchQuery ? `Search Results for: "${searchQuery}"` : 'Search Results';
+    heading.innerText = trimmedQuery ? `Search Results for: "${trimmedQuery}"` : 'Search Results';
+  }
+
+  if (!trimmedQuery) {
+    container.innerHTML = '<p class="loading">Please enter a search term.</p>';
+    return;
+  }
+  if (trimmedQuery.length < MIN_SEARCH_QUERY_LENGTH) {
+    container.innerHTML = `<p class="loading">Please enter at least ${MIN_SEARCH_QUERY_LENGTH} characters.</p>`;
+    return;
   }
 
   // Show Skeleton Loader
   renderSkeletonCards(container, 8);
 
   try {
-    const snapshot = await getDocs(collection(db, "movies"));
-    const allMovies = [];
-    
-    snapshot.forEach((doc) => {
-      const movieData = doc.data();
-      if (movieData && movieData.title) {
-        allMovies.push({ id: doc.id, ...movieData });
-      }
-    });
-
-    if (!searchQuery || !searchQuery.trim()) {
-      showFallback(container, allMovies, "Please enter a search term. Showing latest content:", null);
-      return;
-    }
-
-    const cleanQuery = searchQuery.toLowerCase().trim();
+    const allMovies = await getMovieCatalog();
+    const cleanQuery = trimmedQuery.toLowerCase();
 
     // Intent Flags
     const isHollywoodTarget = cleanQuery.includes('hollywood');
@@ -116,7 +175,7 @@ async function performSearch() {
     const matchedMovies = filteredMovies.map(item => item.movie);
 
     if (matchedMovies.length > 0) {
-      renderMoviesList(container, matchedMovies);
+      renderMoviesList(container, matchedMovies.slice(0, MAX_SEARCH_RESULTS));
     } else {
       showFallback(container, allMovies, `No exact matches for "${searchQuery}". Here are recommended movies:`, 'Recommended');
     }

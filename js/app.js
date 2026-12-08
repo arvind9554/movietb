@@ -16,7 +16,7 @@ if (!mainModule.createPosterCard) {
 }
 
 function getDocTimestampMs(docSnap) {
-  const createdAt = docSnap.data().createdAt;
+  const createdAt = docSnap.data.createdAt;
   if (createdAt && typeof createdAt.toMillis === 'function') {
     return createdAt.toMillis();
   }
@@ -32,6 +32,87 @@ function escapeHtml(value) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+const HOMEPAGE_CACHE_TTL_MS = 5 * 60 * 1000;
+const homepageMemoryCache = new Map();
+let heroRotateTimer = null;
+
+function isValidHomepageDocs(docs) {
+  return Array.isArray(docs) && docs.length > 0 &&
+    docs.every((item) => item && typeof item.id === 'string' &&
+      item.data && typeof item.data === 'object' && !Array.isArray(item.data));
+}
+
+function readHomepageDocsCache(cacheKey) {
+  const memoryEntry = homepageMemoryCache.get(cacheKey);
+  if (memoryEntry && isValidHomepageDocs(memoryEntry.docs)) {
+    return { docs: memoryEntry.docs, isFresh: memoryEntry.expiresAt > Date.now() };
+  }
+  homepageMemoryCache.delete(cacheKey);
+
+  try {
+    const serialized = sessionStorage.getItem(cacheKey);
+    if (serialized) {
+      const entry = JSON.parse(serialized);
+      if (entry && Number.isFinite(entry.expiresAt) && isValidHomepageDocs(entry.docs)) {
+        homepageMemoryCache.set(cacheKey, entry);
+        return { docs: entry.docs, isFresh: entry.expiresAt > Date.now() };
+      }
+      sessionStorage.removeItem(cacheKey);
+    }
+  } catch (error) {
+    // Continue to Firestore when storage is unavailable or malformed.
+  }
+
+  return null;
+}
+
+function writeHomepageDocsCache(cacheKey, docs) {
+  if (!isValidHomepageDocs(docs)) {
+    homepageMemoryCache.delete(cacheKey);
+    try {
+      sessionStorage.removeItem(cacheKey);
+    } catch (error) {
+      // Cache cleanup is optional.
+    }
+    return;
+  }
+
+  const entry = { expiresAt: Date.now() + HOMEPAGE_CACHE_TTL_MS, docs };
+  homepageMemoryCache.set(cacheKey, entry);
+  try {
+    sessionStorage.setItem(cacheKey, JSON.stringify(entry));
+  } catch (error) {
+    // Keep using the in-memory result if browser storage is unavailable.
+  }
+}
+
+async function fetchHomepageDocsWithRetry(fetcher, label) {
+  try {
+    return await fetcher();
+  } catch (error) {
+    console.warn(`[MovieTB] ${label} query failed; retrying once.`, error);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    return fetcher();
+  }
+}
+
+async function getHomepageDocs(cacheKey, fetcher, label) {
+  const cached = readHomepageDocsCache(cacheKey);
+  if (cached && cached.isFresh) return cached.docs;
+
+  try {
+    const docs = await fetchHomepageDocsWithRetry(fetcher, label);
+    writeHomepageDocsCache(cacheKey, docs);
+    return docs;
+  } catch (error) {
+    if (cached && cached.docs.length) {
+      console.warn(`[MovieTB] ${label} query failed; using cached homepage data.`, error);
+      return cached.docs;
+    }
+    throw error;
+  }
 }
 
 /* =========================================================
@@ -55,21 +136,30 @@ async function loadHeroCarousel() {
   if (!hero || !posterBg) return;
 
   try {
-    const q = query(
-      collection(db, 'movies'),
-      where('category', '==', 'latest-trailers'),
-      limit(7)
+    const docs = await getHomepageDocs(
+      'movietb:homepage:v1:hero:latest-trailers:7',
+      async () => {
+        const q = query(
+          collection(db, 'movies'),
+          where('category', '==', 'latest-trailers'),
+          limit(7)
+        );
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map((docSnap) => ({
+          id: docSnap.id,
+          data: docSnap.data()
+        }));
+      },
+      'Hero carousel'
     );
-    const querySnapshot = await getDocs(q);
-    if (querySnapshot.empty) return; // fallback markup stays as-is
+    if (!docs.length) return; // fallback markup stays as-is
 
-    const slides = querySnapshot.docs
+    const slides = docs
       .slice()
       .sort((a, b) => getDocTimestampMs(b) - getDocTimestampMs(a))
-      .map((docSnap) => ({ id: docSnap.id, movie: docSnap.data() }));
+      .map((item) => ({ id: item.id, movie: item.data }));
 
     let activeIndex = 0;
-    let rotateTimer = null;
 
     function renderSlide(index) {
       const { id, movie } = slides[index];
@@ -107,9 +197,9 @@ async function loadHeroCarousel() {
     }
 
     function resetRotation() {
-      if (rotateTimer) clearInterval(rotateTimer);
+      if (heroRotateTimer) clearInterval(heroRotateTimer);
       if (slides.length > 1) {
-        rotateTimer = setInterval(() => {
+        heroRotateTimer = setInterval(() => {
           activeIndex = (activeIndex + 1) % slides.length;
           renderSlide(activeIndex);
         }, 5000);
@@ -148,6 +238,8 @@ function initTrailerArrows() {
   const prevBtn = document.getElementById('trailers-prev');
   const nextBtn = document.getElementById('trailers-next');
   if (!slider || !prevBtn || !nextBtn) return;
+  if (slider.dataset.arrowsInitialized === 'true') return;
+  slider.dataset.arrowsInitialized = 'true';
 
   function scrollByCard(direction) {
     const card = slider.querySelector('.movie-card');
@@ -212,15 +304,24 @@ async function loadCategory(cat) {
   if (!gridContainer) return;
 
   try {
-    const q = query(collection(db, "movies"), where("category", "==", catId), limit(fetchLimit));
-    const querySnapshot = await getDocs(q);
+    let docs = await getHomepageDocs(
+      `movietb:homepage:v1:category:${catId}:${fetchLimit}`,
+      async () => {
+        const q = query(collection(db, "movies"), where("category", "==", catId), limit(fetchLimit));
+        const querySnapshot = await getDocs(q);
+        return querySnapshot.docs.map((docSnap) => ({
+          id: docSnap.id,
+          data: docSnap.data()
+        }));
+      },
+      `Category ${catId}`
+    );
 
-    if (querySnapshot.empty) {
+    if (!docs.length) {
       gridContainer.innerHTML = `<p class="loading">No posts available in this section.</p>`;
       return;
     }
 
-    let docs = querySnapshot.docs;
     if (fetchLimit > show) {
       docs = docs
         .slice()
@@ -231,9 +332,9 @@ async function loadCategory(cat) {
     if (cfg.poster) applyPosterGrid(gridContainer);
 
     gridContainer.innerHTML = docs
-      .map((docSnap) => (cfg.poster
-        ? createPosterCard(docSnap.data(), docSnap.id)
-        : createMovieCard(docSnap.data(), docSnap.id)))
+      .map((item) => (cfg.poster
+        ? createPosterCard(item.data, item.id)
+        : createMovieCard(item.data, item.id)))
       .join('');
 
     if (catId === 'latest-trailers') {
@@ -260,6 +361,12 @@ function formatShortTitle(title, wordLimit = 3) {
   }
   return title;
 }
+
+window.addEventListener('pageshow', (event) => {
+  if (!event.persisted) return;
+  loadHomepageMovies();
+  loadHeroCarousel();
+});
 
 loadHomepageMovies();
 loadHeroCarousel();

@@ -1,5 +1,14 @@
 import { db } from './firebase-config.js';
-import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+import {
+  collection,
+  documentId,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  startAfter,
+  where
+} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 import * as mainModule from './main.js';
 
 const { createMovieCard } = mainModule;
@@ -29,12 +38,175 @@ const headingMap = {
 
 // Sirf in categories me portrait poster cards dikhenge
 const POSTER_CATEGORIES = ['new-releases'];
+const PAGE_SIZE = 20;
+const CATEGORY_CACHE_TTL_MS = 5 * 60 * 1000;
+const categoryPageMemoryCache = new Map();
 
-function getCreatedMs(docSnap) {
-  const createdAt = docSnap.data().createdAt;
+let categoryContainer = null;
+let loadMoreButton = null;
+let usePosterCards = false;
+let lastLoadedDocId = null;
+let hasMorePages = false;
+let isLoadingMore = false;
+
+function getCreatedMs(movie) {
+  const createdAt = movie.createdAt;
   if (createdAt && typeof createdAt.toMillis === 'function') return createdAt.toMillis();
   if (createdAt && createdAt.seconds) return createdAt.seconds * 1000;
   return 0;
+}
+
+function getCategoryPageCacheKey(cursorId) {
+  return `movietb:category-page:v1:${catParam}:${cursorId || 'first'}`;
+}
+
+function isValidCategoryPage(value) {
+  return value && Array.isArray(value.docs) &&
+    value.docs.every((item) => item && typeof item.id === 'string' &&
+      item.data && typeof item.data === 'object' && !Array.isArray(item.data)) &&
+    typeof value.hasMore === 'boolean';
+}
+
+async function getCachedCategoryPage(cursorId) {
+  const cacheKey = getCategoryPageCacheKey(cursorId);
+  const now = Date.now();
+  const memoryEntry = categoryPageMemoryCache.get(cacheKey);
+  if (memoryEntry && memoryEntry.expiresAt > now && isValidCategoryPage(memoryEntry.value)) {
+    return memoryEntry.value;
+  }
+  categoryPageMemoryCache.delete(cacheKey);
+
+  try {
+    const serialized = sessionStorage.getItem(cacheKey);
+    if (serialized) {
+      const entry = JSON.parse(serialized);
+      if (entry && Number.isFinite(entry.expiresAt) && entry.expiresAt > now &&
+          isValidCategoryPage(entry.value)) {
+        categoryPageMemoryCache.set(cacheKey, entry);
+        return entry.value;
+      }
+      sessionStorage.removeItem(cacheKey);
+    }
+  } catch (error) {
+    // Continue with Firestore when storage is unavailable or malformed.
+  }
+
+  const value = await fetchCategoryPage(cursorId);
+  const entry = { expiresAt: Date.now() + CATEGORY_CACHE_TTL_MS, value };
+  categoryPageMemoryCache.set(cacheKey, entry);
+  try {
+    sessionStorage.setItem(cacheKey, JSON.stringify(entry));
+  } catch (error) {
+    // Keep using the fetched page in memory if storage is unavailable.
+  }
+  return value;
+}
+
+function buildCategoryQuery(cursorId) {
+  const constraints = [
+    where('category', '==', catParam),
+    orderBy(documentId(), 'asc')
+  ];
+  if (cursorId) constraints.push(startAfter(cursorId));
+  constraints.push(limit(PAGE_SIZE));
+  return query(collection(db, 'movies'), ...constraints);
+}
+
+async function fetchCategoryPage(cursorId) {
+  let snapshot;
+  try {
+    snapshot = await getDocs(buildCategoryQuery(cursorId));
+  } catch (error) {
+    console.warn(
+      '[MovieTB] Document-ID category query failed; retrying with category-only pagination.',
+      error
+    );
+    const constraints = [where('category', '==', catParam)];
+    if (cursorId) {
+      constraints.push(orderBy(documentId(), 'asc'));
+      constraints.push(startAfter(cursorId));
+    }
+    constraints.push(limit(PAGE_SIZE));
+    snapshot = await getDocs(query(collection(db, 'movies'), ...constraints));
+  }
+
+  const docs = snapshot.docs.map((item) => ({ id: item.id, data: item.data() }));
+  return {
+    docs,
+    hasMore: docs.length === PAGE_SIZE
+  };
+}
+
+function renderCategoryDocs(docs) {
+  let pageDocs = docs.slice();
+  if (usePosterCards) {
+    pageDocs.sort((a, b) => getCreatedMs(b.data) - getCreatedMs(a.data));
+  }
+
+  return pageDocs
+    .map((item) => (usePosterCards
+      ? createPosterCard(item.data, item.id)
+      : createMovieCard(item.data, item.id)))
+    .join('');
+}
+
+function ensureLoadMoreButton(container) {
+  let button = document.getElementById('load-more-movies');
+  if (!button) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'category-load-more';
+    wrapper.style.textAlign = 'center';
+    wrapper.style.margin = '24px 0';
+
+    button = document.createElement('button');
+    button.id = 'load-more-movies';
+    button.type = 'button';
+    button.className = 'hero-btn hero-btn-primary';
+    button.textContent = 'Load More';
+    button.dataset.movieTbGenerated = 'true';
+    button.style.display = 'none';
+    wrapper.appendChild(button);
+    container.insertAdjacentElement('afterend', wrapper);
+  }
+
+  if (button.dataset.paginationBound !== 'true') {
+    button.addEventListener('click', loadMoreCategoryMovies);
+    button.dataset.paginationBound = 'true';
+  }
+  return button;
+}
+
+function setLoadMoreVisible(visible) {
+  if (!loadMoreButton) return;
+  loadMoreButton.hidden = !visible;
+  if (loadMoreButton.dataset.movieTbGenerated === 'true') {
+    loadMoreButton.style.display = visible ? 'inline-flex' : 'none';
+  }
+}
+
+async function loadMoreCategoryMovies() {
+  if (isLoadingMore || !hasMorePages || !lastLoadedDocId) return;
+
+  isLoadingMore = true;
+  loadMoreButton.disabled = true;
+  loadMoreButton.textContent = 'Loading...';
+  try {
+    const page = await getCachedCategoryPage(lastLoadedDocId);
+    if (page.docs.length) {
+      categoryContainer.insertAdjacentHTML('beforeend', renderCategoryDocs(page.docs));
+      lastLoadedDocId = page.docs[page.docs.length - 1].id;
+      hasMorePages = page.hasMore;
+    } else {
+      hasMorePages = false;
+    }
+    setLoadMoreVisible(hasMorePages);
+  } catch (error) {
+    console.error('Error fetching more category movies:', error);
+  } finally {
+    isLoadingMore = false;
+    loadMoreButton.disabled = false;
+    loadMoreButton.textContent = 'Load More';
+  }
 }
 
 async function loadCategoryMovies() {
@@ -49,30 +221,23 @@ async function loadCategoryMovies() {
   heading.innerText = headingMap[catParam];
   document.getElementById('cat-page-title').innerText = `${headingMap[catParam]} - MovieTB`;
 
-  const usePosterCards = POSTER_CATEGORIES.includes(catParam);
+  categoryContainer = container;
+  usePosterCards = POSTER_CATEGORIES.includes(catParam);
+  loadMoreButton = ensureLoadMoreButton(container);
+  setLoadMoreVisible(false);
 
   try {
-    const q = query(collection(db, "movies"), where("category", "==", catParam));
-    const snapshot = await getDocs(q);
+    const page = await getCachedCategoryPage(null);
 
-    if (snapshot.empty) {
+    if (!page.docs.length) {
       container.innerHTML = `<p class="loading">No movies found in this category.</p>`;
       return;
     }
 
-    let docs = snapshot.docs;
-
-    if (usePosterCards) {
-      // New Releases: sabse nayi movie sabse pehle, aur lambe poster cards
-      docs = docs.slice().sort((a, b) => getCreatedMs(b) - getCreatedMs(a));
-      //applyPosterGrid(container);
-    }
-
-    container.innerHTML = docs
-      .map((docSnap) => (usePosterCards
-        ? createPosterCard(docSnap.data(), docSnap.id)
-        : createMovieCard(docSnap.data(), docSnap.id)))
-      .join('');
+    container.innerHTML = renderCategoryDocs(page.docs);
+    lastLoadedDocId = page.docs[page.docs.length - 1].id;
+    hasMorePages = page.hasMore;
+    setLoadMoreVisible(hasMorePages);
 
   } catch (error) {
     console.error("Error fetching category:", error);
