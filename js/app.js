@@ -1,7 +1,7 @@
-import { db } from './firebase-config.js';
+import { db } from './firebase-config.js?v=4';
 import { collection, getDocs, query, where, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-import * as mainModule from './main.js';
-import { registerPublicCacheInvalidation } from './public-cache-invalidation.js?v=2';
+import * as mainModule from './main.js?v=4';
+import { registerPublicCacheInvalidation } from './public-cache-invalidation.js?v=4';
 
 // Namespace import: agar main.js abhi purani hai (createPosterCard nahi hai) tab
 // bhi homepage nahi tootega, New Releases purane cards me dikh jaayenge.
@@ -38,7 +38,7 @@ function escapeHtml(value) {
 const HOMEPAGE_CACHE_TTL_MS = 15 * 60 * 1000;
 const homepageMemoryCache = new Map();
 const homepageRequestCache = new Map();
-const LATEST_TRAILERS_CACHE_KEY = 'movietb:homepage:v1:hero:latest-trailers:7';
+const LATEST_TRAILERS_CACHE_KEY = 'movietb:homepage:v4:hero:latest-trailers:7';
 let homepageCacheGeneration = 0;
 let heroRotateTimer = null;
 
@@ -339,7 +339,7 @@ async function loadCategory(cat) {
     let docs = await getHomepageDocs(
       sharedLatestTrailers
         ? LATEST_TRAILERS_CACHE_KEY
-        : `movietb:homepage:v1:category:${catId}:${fetchLimit}`,
+        : `movietb:homepage:v4:category:${catId}:${fetchLimit}`,
       async () => {
         const q = query(collection(db, "movies"), where("category", "==", catId), limit(queryLimit));
         const querySnapshot = await getDocs(q);

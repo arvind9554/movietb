@@ -1,8 +1,8 @@
-import { db } from './firebase-config.js';
+import { db } from './firebase-config.js?v=4';
 import { doc, getDoc, collection, getDocs, query, where, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-import { getYouTubeId } from './main.js';
-import { TELEGRAM_JOIN_URL, USE_TIMER_PAGE } from './site-config.js';
-import { registerPublicCacheInvalidation } from './public-cache-invalidation.js?v=2';
+import { getYouTubeId } from './main.js?v=4';
+import { TELEGRAM_JOIN_URL, USE_TIMER_PAGE } from './site-config.js?v=4';
+import { registerPublicCacheInvalidation } from './public-cache-invalidation.js?v=4';
 
 const urlParams = new URLSearchParams(window.location.search);
 const movieId = urlParams.get('id');
@@ -40,7 +40,7 @@ async function getMovieDetailsCachedValue(key, fetcher, isValid = () => true) {
   }
   movieDetailsMemoryCache.delete(key);
 
-  const storageKey = `movietb:movie-details:${key}:v1`;
+  const storageKey = `movietb:movie-details:${key}:v4`;
   try {
     const serialized = localStorage.getItem(storageKey);
     if (serialized) {

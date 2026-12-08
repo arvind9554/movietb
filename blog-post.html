@@ -264,7 +264,7 @@
     </div>
   </footer>
 
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/main.js?v=4"></script>
 
   <!-- Dropdown: mobile par click se khule -->
   <script>
@@ -284,12 +284,12 @@
     // Sirf blogs-data static import hai. Firebase neeche dynamic load hota hai,
     // taaki Firebase fail ho to bhi article hamesha dikhe.
     // blogs-data.js update karne par ?v= number badha dena (cache bust).
-    import { blogs } from './js/blogs-data.js?v=2';
-    import { registerPublicCacheInvalidation } from './js/public-cache-invalidation.js?v=2';
+    import { blogs } from './js/blogs-data.js?v=4';
+    import { registerPublicCacheInvalidation } from './js/public-cache-invalidation.js?v=4';
 
     const SITE = 'https://www.movietb.com';
     const HIDE_KEYWORD_LINE = true; // article ke end ki visible "SEO Keywords:" line chhupane ke liye
-    const RECOMMENDED_MOVIES_CACHE_KEY = 'movietb:blog-post:recommended-movies:v1';
+    const RECOMMENDED_MOVIES_CACHE_KEY = 'movietb:blog-post:recommended-movies:v4';
     const RECOMMENDED_MOVIES_CACHE_TTL_MS = 15 * 60 * 1000;
     let recommendedMoviesMemoryCache = null;
     let recommendedMoviesMemoryExpiresAt = 0;
@@ -394,7 +394,7 @@
       }
 
       const generation = recommendedMoviesCacheGeneration;
-      const { db } = await import('./js/firebase-config.js');
+      const { db } = await import('./js/firebase-config.js?v=4');
       const { collection, getDocs, query, limit } =
         await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
       const snapshot = await getDocs(query(collection(db, 'movies'), limit(100)));

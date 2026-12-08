@@ -1,6 +1,6 @@
-import { db, auth } from './firebase-config.js';
-import { getYouTubeId } from './main.js';
-import { invalidatePublicMovieCaches } from './public-cache-invalidation.js?v=2';
+import { db, auth } from './firebase-config.js?v=4';
+import { getYouTubeId } from './main.js?v=4';
+import { invalidatePublicMovieCaches } from './public-cache-invalidation.js?v=4';
 import { signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import {
   collection,

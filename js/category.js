@@ -1,4 +1,4 @@
-import { db } from './firebase-config.js';
+import { db } from './firebase-config.js?v=4';
 import {
   collection,
   documentId,
@@ -9,8 +9,8 @@ import {
   startAfter,
   where
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-import * as mainModule from './main.js';
-import { registerPublicCacheInvalidation } from './public-cache-invalidation.js?v=2';
+import * as mainModule from './main.js?v=4';
+import { registerPublicCacheInvalidation } from './public-cache-invalidation.js?v=4';
 
 const { createMovieCard } = mainModule;
 // Safety: agar main.js abhi purani ho (createPosterCard nahi hai) to page nahi tootega,
@@ -70,11 +70,13 @@ function getCreatedMs(movie) {
 }
 
 function getCategoryPageCacheKey(cursorId) {
-  return `movietb:category-page:v1:${catParam}:${cursorId || 'first'}`;
+  return `movietb:category-page:v4:${catParam}:${cursorId || 'first'}`;
 }
 
 function isValidCategoryPage(value) {
   return value && Array.isArray(value.docs) &&
+    value.docs.length <= PAGE_SIZE &&
+    (value.docs.length > 0 || value.hasMore === false) &&
     value.docs.every((item) => item && typeof item.id === 'string' &&
       item.data && typeof item.data === 'object' && !Array.isArray(item.data)) &&
     typeof value.hasMore === 'boolean';
@@ -85,7 +87,7 @@ async function getCachedCategoryPage(cursorId) {
   const now = Date.now();
   const memoryEntry = categoryPageMemoryCache.get(cacheKey);
   if (memoryEntry && memoryEntry.expiresAt > now && isValidCategoryPage(memoryEntry.value)) {
-    return memoryEntry.value;
+    if (memoryEntry.value.docs.length > 0) return memoryEntry.value;
   }
   categoryPageMemoryCache.delete(cacheKey);
 
@@ -94,7 +96,7 @@ async function getCachedCategoryPage(cursorId) {
     if (serialized) {
       const entry = JSON.parse(serialized);
       if (entry && Number.isFinite(entry.expiresAt) && entry.expiresAt > now &&
-          isValidCategoryPage(entry.value)) {
+          isValidCategoryPage(entry.value) && entry.value.docs.length > 0) {
         categoryPageMemoryCache.set(cacheKey, entry);
         return entry.value;
       }
@@ -109,6 +111,16 @@ async function getCachedCategoryPage(cursorId) {
   if (generation !== categoryCacheGeneration) {
     return getCachedCategoryPage(cursorId);
   }
+  if (!value.docs.length) {
+    categoryPageMemoryCache.delete(cacheKey);
+    try {
+      localStorage.removeItem(cacheKey);
+    } catch (error) {
+      // Empty pages are never persisted; storage cleanup is optional.
+    }
+    return value;
+  }
+
   const entry = { expiresAt: Date.now() + CATEGORY_CACHE_TTL_MS, value };
   categoryPageMemoryCache.set(cacheKey, entry);
   try {
@@ -229,6 +241,12 @@ async function loadMoreCategoryMovies() {
 async function loadCategoryMovies() {
   const container = document.getElementById('category-movies-grid');
   const heading = document.getElementById('category-heading');
+  const pageTitle = document.getElementById('cat-page-title');
+
+  if (!container || !heading || !pageTitle) {
+    console.error('[MovieTB] Category page is missing required content elements.');
+    return;
+  }
 
   if (!catParam || !headingMap[catParam]) {
     window.location.href = 'index.html';
@@ -236,7 +254,7 @@ async function loadCategoryMovies() {
   }
 
   heading.innerText = headingMap[catParam];
-  document.getElementById('cat-page-title').innerText = `${headingMap[catParam]} - MovieTB`;
+  pageTitle.innerText = `${headingMap[catParam]} - MovieTB`;
 
   categoryContainer = container;
   usePosterCards = POSTER_CATEGORIES.includes(catParam);

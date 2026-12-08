@@ -235,13 +235,13 @@
     </div>
   </footer>
 
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/main.js?v=4"></script>
 
   <script type="module">
-    import { db } from './js/firebase-config.js';
+    import { db } from './js/firebase-config.js?v=4';
     import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-    import * as siteConfig from './js/site-config.js';
-    import { registerPublicCacheInvalidation } from './js/public-cache-invalidation.js?v=2';
+    import * as siteConfig from './js/site-config.js?v=4';
+    import { registerPublicCacheInvalidation } from './js/public-cache-invalidation.js?v=4';
 
     const DOWNLOAD_CACHE_TTL_MS = 15 * 60 * 1000;
     const downloadMovieMemoryCache = new Map();
@@ -253,7 +253,7 @@
     });
 
     async function getCachedDownloadMovie(movieId) {
-      const cacheKey = `movietb:download:movie:${encodeURIComponent(movieId)}:v1`;
+      const cacheKey = `movietb:download:movie:${encodeURIComponent(movieId)}:v4`;
       const now = Date.now();
       const memoryEntry = downloadMovieMemoryCache.get(cacheKey);
       if (memoryEntry && memoryEntry.expiresAt > now) return memoryEntry.value;
@@ -486,7 +486,7 @@
     async function loadAds() {
       let ads = null;
       try {
-        ads = await import('./js/ads.js');
+        ads = await import('./js/ads.js?v=4');
       } catch (err) {
         console.warn('[download] ads.js load nahi hua:', err);
       }

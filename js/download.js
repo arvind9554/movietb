@@ -1,6 +1,6 @@
-import { db } from './firebase-config.js';
+import { db } from './firebase-config.js?v=4';
 import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-import { registerPublicCacheInvalidation } from './public-cache-invalidation.js?v=2';
+import { registerPublicCacheInvalidation } from './public-cache-invalidation.js?v=4';
 
 const urlParams = new URLSearchParams(window.location.search);
 const movieId = urlParams.get('id');
@@ -23,7 +23,7 @@ const btnDownload = document.getElementById('btn-download');
 let targetWorkerUrl = "";
 
 async function getCachedDownloadMovie(id) {
-  const cacheKey = `movietb:download:movie:${encodeURIComponent(id)}:v1`;
+  const cacheKey = `movietb:download:movie:${encodeURIComponent(id)}:v4`;
   const now = Date.now();
   const memoryEntry = downloadMovieMemoryCache.get(cacheKey);
   if (memoryEntry && memoryEntry.expiresAt > now) return memoryEntry.value;

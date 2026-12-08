@@ -1,6 +1,6 @@
 const PUBLIC_CACHE_PREFIXES = [
-  'movietb:homepage:v1:',
-  'movietb:category-page:v1:',
+  'movietb:homepage:',
+  'movietb:category-page:',
   'movietb:search:',
   'movietb:movie-details:',
   'movietb:download:',

@@ -1,7 +1,7 @@
-import { db } from './firebase-config.js';
+import { db } from './firebase-config.js?v=4';
 import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-import { createMovieCard, renderSkeletonCards } from './main.js';
-import { registerPublicCacheInvalidation } from './public-cache-invalidation.js?v=2';
+import { createMovieCard, renderSkeletonCards } from './main.js?v=4';
+import { registerPublicCacheInvalidation } from './public-cache-invalidation.js?v=4';
 
 const urlParams = new URLSearchParams(window.location.search);
 const searchQuery = urlParams.get('q');
@@ -10,7 +10,7 @@ const MIN_SEARCH_QUERY_LENGTH = 2;
 const MAX_SEARCH_RESULTS = 40;
 const SEARCH_CACHE_TTL_MS = 15 * 60 * 1000;
 const SEARCH_READ_TIMEOUT_MS = 10 * 1000;
-const SEARCH_CATALOG_STORAGE_KEY = 'movietb:search:movie-catalog:v2';
+const SEARCH_CATALOG_STORAGE_KEY = 'movietb:search:movie-catalog:v4';
 let movieCatalogMemoryCache = null;
 let movieCatalogMemoryExpiresAt = 0;
 let movieCatalogGeneration = 0;
