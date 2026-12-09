@@ -29,6 +29,10 @@ let moviesCache = [];
 let moviesFetchPromise = null;
 let currentEditingId = null;
 let deleteTargetId = null;
+let earningPostsCache = [];
+let editingEarningPostId = null;
+
+const EARNING_CACHE_KEY = 'movietb:earning-posts:v1';
 
 const adminPage = document.body.dataset.adminPage || '';
 
@@ -427,6 +431,184 @@ async function confirmDeleteMovie() {
   }
 }
 
+// ─── Earning posts CMS ───────────────────────────────────────────────────────
+function invalidateEarningCache() {
+  try {
+    localStorage.removeItem(EARNING_CACHE_KEY);
+  } catch (_) { /* ignore */ }
+}
+
+function updateEarningImagePreview() {
+  const input = document.getElementById('earning-post-image');
+  const image = document.getElementById('earning-post-image-preview');
+  if (!input || !image) return;
+  const url = input.value.trim();
+  if (!url) {
+    image.classList.remove('visible');
+    image.removeAttribute('src');
+    return;
+  }
+  image.src = url;
+  image.classList.add('visible');
+  image.onerror = () => image.classList.remove('visible');
+}
+
+function resetEarningPostForm() {
+  editingEarningPostId = null;
+  document.getElementById('earning-post-id')?.setAttribute('value', '');
+  document.getElementById('earning-post-form')?.reset();
+  const submit = document.getElementById('earning-post-submit');
+  if (submit) submit.textContent = 'Save Earning Post';
+  const cancel = document.getElementById('earning-post-cancel');
+  if (cancel) cancel.style.display = 'none';
+  updateEarningImagePreview();
+}
+
+function renderEarningPostRows() {
+  const list = document.getElementById('earning-posts-list');
+  if (!list) return;
+  if (!earningPostsCache.length) {
+    list.innerHTML = `
+      <div class="admin-empty">
+        <h3>No earning posts found</h3>
+        <p>Use the form above to create your first earning post.</p>
+      </div>
+    `;
+    return;
+  }
+
+  list.innerHTML = earningPostsCache.map(post => `
+    <article class="admin-movie-row earning-post-row" data-earning-id="${escapeAttr(post.id)}">
+      <img class="admin-movie-poster" src="${escapeAttr(post.imageUrl || PLACEHOLDER_POSTER)}" alt=""
+        onerror="this.onerror=null;this.src='${PLACEHOLDER_POSTER}'">
+      <div class="admin-movie-info">
+        <h3>${escapeHtml(post.title || 'Untitled Post')}</h3>
+        <div class="admin-movie-meta">${escapeHtml(post.category || 'Uncategorized')}</div>
+        <span class="earning-status ${post.status === 'published' ? 'published' : 'draft'}">${escapeHtml(post.status || 'draft')}</span>
+      </div>
+      <div class="admin-movie-actions">
+        <button type="button" class="admin-btn admin-btn-secondary admin-btn-sm" data-earning-action="edit" data-id="${escapeAttr(post.id)}">Edit</button>
+        <button type="button" class="admin-btn admin-btn-ghost admin-btn-sm" data-earning-action="toggle" data-id="${escapeAttr(post.id)}">
+          ${post.status === 'published' ? 'Move to Draft' : 'Publish'}
+        </button>
+        <button type="button" class="admin-btn admin-btn-danger admin-btn-sm" data-earning-action="delete" data-id="${escapeAttr(post.id)}" data-title="${escapeAttr(post.title || 'Untitled Post')}">Delete</button>
+      </div>
+    </article>
+  `).join('');
+}
+
+async function loadEarningPosts() {
+  const list = document.getElementById('earning-posts-list');
+  if (list) list.innerHTML = '<div class="admin-skeleton"></div>';
+  try {
+    const snapshot = await getDocs(collection(db, 'earningPosts'));
+    earningPostsCache = snapshot.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => getCreatedTime(b) - getCreatedTime(a));
+    renderEarningPostRows();
+  } catch (_) {
+    if (list) list.innerHTML = '<div class="admin-empty"><h3>Unable to load earning posts</h3><p>Please try again.</p></div>';
+  }
+}
+
+function fillEarningPostForm(post) {
+  editingEarningPostId = post.id;
+  document.getElementById('earning-post-id')?.setAttribute('value', post.id);
+  document.getElementById('earning-post-title').value = post.title || '';
+  document.getElementById('earning-post-category').value = post.category || '';
+  document.getElementById('earning-post-summary').value = post.summary || '';
+  document.getElementById('earning-post-details').value = post.details || '';
+  document.getElementById('earning-post-image').value = post.imageUrl || '';
+  document.getElementById('earning-post-status').value = post.status === 'draft' ? 'draft' : 'published';
+  const submit = document.getElementById('earning-post-submit');
+  if (submit) submit.textContent = 'Update Earning Post';
+  const cancel = document.getElementById('earning-post-cancel');
+  if (cancel) cancel.style.display = 'inline-flex';
+  updateEarningImagePreview();
+  document.getElementById('earning-posts')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function saveEarningPost(event) {
+  event.preventDefault();
+  const submit = document.getElementById('earning-post-submit');
+  if (submit) submit.disabled = true;
+
+  const postData = {
+    title: document.getElementById('earning-post-title').value.trim(),
+    category: document.getElementById('earning-post-category').value.trim(),
+    summary: document.getElementById('earning-post-summary').value.trim(),
+    details: document.getElementById('earning-post-details').value.trim(),
+    imageUrl: document.getElementById('earning-post-image').value.trim(),
+    status: document.getElementById('earning-post-status').value,
+    updatedAt: serverTimestamp(),
+  };
+
+  if (!postData.title || !postData.category || !postData.summary || !postData.details) {
+    showToast('Please complete all required earning post fields.', 'error');
+    if (submit) submit.disabled = false;
+    return;
+  }
+
+  try {
+    if (editingEarningPostId) {
+      await updateDoc(doc(db, 'earningPosts', editingEarningPostId), postData);
+      showToast('Earning post updated successfully.');
+    } else {
+      await addDoc(collection(db, 'earningPosts'), { ...postData, createdAt: serverTimestamp() });
+      showToast('Earning post saved successfully.');
+    }
+    invalidateEarningCache();
+    resetEarningPostForm();
+    await loadEarningPosts();
+  } catch (_) {
+    showToast('Unable to save earning post.', 'error');
+  } finally {
+    if (submit) submit.disabled = false;
+  }
+}
+
+async function toggleEarningPost(post) {
+  const nextStatus = post.status === 'published' ? 'draft' : 'published';
+  try {
+    await updateDoc(doc(db, 'earningPosts', post.id), { status: nextStatus, updatedAt: serverTimestamp() });
+    invalidateEarningCache();
+    showToast(nextStatus === 'published' ? 'Earning post published.' : 'Earning post moved to draft.');
+    await loadEarningPosts();
+  } catch (_) {
+    showToast('Unable to update earning post status.', 'error');
+  }
+}
+
+async function deleteEarningPost(post) {
+  if (!window.confirm(`Delete "${post.title || 'Untitled Post'}"? This cannot be undone.`)) return;
+  try {
+    await deleteDoc(doc(db, 'earningPosts', post.id));
+    invalidateEarningCache();
+    showToast('Earning post deleted.');
+    if (editingEarningPostId === post.id) resetEarningPostForm();
+    await loadEarningPosts();
+  } catch (_) {
+    showToast('Unable to delete earning post.', 'error');
+  }
+}
+
+function initEarningPosts() {
+  document.getElementById('earning-post-image')?.addEventListener('input', updateEarningImagePreview);
+  document.getElementById('earning-post-form')?.addEventListener('submit', saveEarningPost);
+  document.getElementById('earning-post-cancel')?.addEventListener('click', resetEarningPostForm);
+
+  document.getElementById('earning-posts-list')?.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-earning-action]');
+    if (!button) return;
+    const post = earningPostsCache.find(item => item.id === button.dataset.id);
+    if (!post) return;
+    if (button.dataset.earningAction === 'edit') fillEarningPostForm(post);
+    if (button.dataset.earningAction === 'toggle') toggleEarningPost(post);
+    if (button.dataset.earningAction === 'delete') deleteEarningPost(post);
+  });
+
+  loadEarningPosts();
+}
+
 // ─── Dashboard init ──────────────────────────────────────────────────────────
 async function loadDashboard() {
   const listContainer = document.getElementById('admin-movies-list');
@@ -516,6 +698,7 @@ function initDashboardPage() {
   protectPage((user) => {
     showAdminEmail(user);
     loadDashboard();
+    initEarningPosts();
   });
 }
 

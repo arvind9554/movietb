@@ -12,6 +12,7 @@ const headerHTML = `
       <a href="index.html">Home</a>
       <a href="blog.html">Blog</a>
       <a href="about.html">About</a>
+      <a href="earning.html" class="earn-link"><span class="rupee-symbol">₹</span> Earn</a>
     </nav>
   </header>
 `;

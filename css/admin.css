@@ -676,6 +676,82 @@
 }
 
 /* Form fields (login + add-movie) */
+.earning-admin-preview {
+  position: relative;
+  height: 150px;
+  margin-top: 10px;
+  overflow: hidden;
+  border: 1px solid #292929;
+  border-radius: 10px;
+  background: #101010;
+}
+
+.earning-admin-preview img {
+  width: 100%;
+  height: 100%;
+  display: none;
+  object-fit: cover;
+  border: 0;
+  padding: 0;
+  background: #101010;
+}
+
+.earning-admin-preview img.visible {
+  display: block;
+}
+
+.earning-admin-preview span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #666;
+  font-size: 0.78rem;
+}
+
+.earning-admin-preview img.visible + span {
+  display: none;
+}
+
+.earning-post-row {
+  align-items: flex-start;
+}
+
+.earning-post-row .admin-movie-poster {
+  width: 82px;
+  height: 82px;
+}
+
+.earning-status {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.earning-status.published {
+  background: rgba(46, 204, 113, 0.12);
+  color: #74df9d;
+}
+
+.earning-status.draft {
+  background: rgba(255, 193, 7, 0.12);
+  color: #ffd86a;
+}
+
+@media (max-width: 640px) {
+  .earning-post-row {
+    flex-wrap: wrap;
+  }
+
+  .earning-post-row .admin-movie-actions {
+    width: 100%;
+  }
+}
 .admin-form label {
   display: block;
   font-size: 0.85rem;

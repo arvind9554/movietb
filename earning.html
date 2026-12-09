@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Online Earning Ideas - MovieTB</title>
+  <meta name="description" content="Practical and beginner-friendly online earning ideas, suitable skills, useful tips, and important cautions.">
+  <link rel="canonical" href="https://www.movietb.com/earning.html">
+  <link rel="icon" type="image/svg+xml" href="https://www.movietb.com/assets/images/logo.png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/responsive.css">
+  <style>
+    .earning-page {
+      width: 100%;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 48px 20px 80px;
+    }
+
+    .earning-hero {
+      text-align: center;
+      margin-bottom: 34px;
+    }
+
+    .earning-badge {
+      display: inline-block;
+      margin-bottom: 14px;
+      padding: 6px 14px;
+      border: 1px solid rgba(229, 9, 20, 0.32);
+      border-radius: 999px;
+      background: rgba(229, 9, 20, 0.10);
+      color: #ff8f94;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .earning-hero h1 {
+      margin: 0 0 12px;
+      color: #fff;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      line-height: 1.15;
+    }
+
+    .earning-hero h1 span {
+      color: var(--accent);
+    }
+
+    .earning-hero p {
+      max-width: 720px;
+      margin: 0 auto;
+      color: #aaa;
+      line-height: 1.75;
+    }
+
+    .earning-post-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .earning-post-card {
+      overflow: hidden;
+      border: 1px solid #292929;
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(26, 26, 26, 0.98), rgba(16, 16, 16, 0.98));
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+    }
+
+    .earning-post-image {
+      width: 100%;
+      height: 220px;
+      display: block;
+      object-fit: cover;
+      background: #111;
+      border-bottom: 1px solid #292929;
+    }
+
+    .earning-post-body {
+      padding: 22px;
+    }
+
+    .earning-post-category {
+      display: inline-block;
+      margin-bottom: 10px;
+      padding: 5px 10px;
+      border: 1px solid rgba(229, 9, 20, 0.28);
+      border-radius: 999px;
+      background: rgba(229, 9, 20, 0.10);
+      color: #ff9ba0;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .earning-post-card h2 {
+      margin: 0 0 8px;
+      color: #fff;
+      font-size: 1.2rem;
+    }
+
+    .earning-post-summary {
+      margin: 0 0 14px;
+      color: #aaa;
+      line-height: 1.72;
+    }
+
+    .earning-post-details {
+      color: #c8c8c8;
+      line-height: 1.75;
+      white-space: pre-line;
+    }
+
+    .earning-empty {
+      grid-column: 1 / -1;
+      padding: 48px 20px;
+      text-align: center;
+      border: 1px dashed #303030;
+      border-radius: 16px;
+      background: #101010;
+      color: #aaa;
+    }
+
+    .earning-empty h2 {
+      margin: 0 0 8px;
+      color: #fff;
+    }
+
+    @media (max-width: 640px) {
+      .earning-page {
+        padding: 34px 10px 52px;
+      }
+
+      .earning-post-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .earning-post-image {
+        height: 190px;
+      }
+
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="navbar-left">
+      <button class="menu-toggle" id="menu-toggle" aria-label="Categories Menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+      <div class="logo"><a href="index.html">Movie<span class="accent">TB</span></a></div>
+    </div>
+
+    <div class="search-box">
+      <input type="text" id="search-input" placeholder="Search movies, trailers...">
+      <button id="search-btn">Search</button>
+    </div>
+
+    <nav class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="blog.html">Blog</a>
+      <a href="about.html">About</a>
+      <a href="earning.html" class="earn-link" aria-current="page"><span class="rupee-symbol">₹</span> Earn</a>
+    </nav>
+  </header>
+
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+  <aside class="categories-sidebar" id="categories-sidebar">
+    <div class="sidebar-header">
+      <span>Categories</span>
+      <button class="sidebar-close" id="sidebar-close" aria-label="Close">&times;</button>
+    </div>
+    <nav class="sidebar-links">
+      <a href="category.html?cat=latest-trailers">Trailers</a>
+      <a href="category.html?cat=new-releases">New Releases</a>
+      <a href="category.html?cat=hollywood-english">Hollywood (English)</a>
+      <a href="category.html?cat=south-dubbed-movies">Bollywood</a>
+      <a href="category.html?cat=classic-cinema">Hollywood (Hindi)</a>
+      <a href="category.html?cat=movie-reviews">Web Series</a>
+      <a href="category.html?cat=story-tv">Story TV</a>
+      <a href="category.html?cat=bhojpuri-movies">Bhojpuri Movies</a>
+    </nav>
+  </aside>
+
+  <main class="earning-page">
+    <section class="earning-hero">
+      <span class="earning-badge">Practical Guide</span>
+      <h1>Online <span>Earning Guides</span></h1>
+      <p>Explore published ideas and practical guides for learning new skills and building legitimate income opportunities.</p>
+    </section>
+
+    <section id="earning-posts-grid" class="earning-post-grid" aria-live="polite">
+      <div class="earning-empty">
+        <h2>Loading earning posts...</h2>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-glow" aria-hidden="true"></div>
+    <div class="footer-main">
+      <div class="footer-brand">
+        <a href="index.html" class="footer-logo">Movie<span class="accent">TB</span></a>
+        <span class="footer-accent-line" aria-hidden="true"></span>
+        <p class="footer-tagline">Your destination for official trailers, movies and web series.</p>
+      </div>
+      <nav class="footer-col" aria-label="Footer quick links">
+        <h3 class="footer-heading">Quick Links</h3>
+        <ul class="footer-links-list">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="blog.html">Blog</a></li>
+          <li><a href="about.html">About</a></li>
+        </ul>
+      </nav>
+      <nav class="footer-col" aria-label="Footer legal links">
+        <h3 class="footer-heading">Legal</h3>
+        <ul class="footer-links-list">
+          <li><a href="dmca.html">DMCA Disclaimer</a></li>
+          <li><a href="privacy-policy.html">Privacy Policy</a></li>
+        </ul>
+      </nav>
+    </div>
+
+    <p class="footer-legal">All content embedded legally from public domains / YouTube.</p>
+    <div class="footer-divider" aria-hidden="true"></div>
+
+    <div class="social-links-wrapper">
+      <p class="social-title">Follow Us / Connect With Us</p>
+      <div class="social-icons">
+        <a href="https://instagram.com/movietb_" target="_blank" rel="noopener" aria-label="Instagram" class="social-btn instagram"><i class="fa-brands fa-instagram"></i></a>
+        <a href="https://www.facebook.com/profile.php?id=61593529134134" target="_blank" rel="noopener" aria-label="Facebook" class="social-btn facebook"><i class="fa-brands fa-facebook-f"></i></a>
+        <a href="https://tg.me/movietbofficial" target="_blank" rel="noopener" aria-label="Telegram" class="social-btn telegram"><i class="fa-brands fa-telegram"></i></a>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p class="footer-copy">&copy; 2026 MovieTB. All rights reserved.</p>
+      <p class="developer-credit">Developer : Arvind Kumar Pandey</p>
+    </div>
+  </footer>
+
+  <script>
+    const menuToggle = document.getElementById("menu-toggle");
+    const sidebar = document.getElementById("categories-sidebar");
+    const sidebarOverlay = document.getElementById("sidebar-overlay");
+    const sidebarClose = document.getElementById("sidebar-close");
+
+    function closeSidebar() {
+      sidebar.classList.remove("active");
+      sidebarOverlay.classList.remove("active");
+      menuToggle.classList.remove("active");
+      document.body.classList.remove("sidebar-open");
+    }
+
+    menuToggle.addEventListener("click", () => {
+      sidebar.classList.add("active");
+      sidebarOverlay.classList.add("active");
+      menuToggle.classList.add("active");
+      document.body.classList.add("sidebar-open");
+    });
+    sidebarClose.addEventListener("click", closeSidebar);
+    sidebarOverlay.addEventListener("click", closeSidebar);
+
+    const searchInput = document.getElementById("search-input");
+    const searchButton = document.getElementById("search-btn");
+    function performSearch() {
+      const query = searchInput.value.trim();
+      if (query) {
+        window.location.href = `search.html?q=${encodeURIComponent(query)}`;
+      }
+    }
+    searchButton.addEventListener("click", performSearch);
+    searchInput.addEventListener("keypress", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        performSearch();
+      }
+    });
+  </script>
+  <script type="module" src="js/earning.js?v=1"></script>
+</body>
+</html>

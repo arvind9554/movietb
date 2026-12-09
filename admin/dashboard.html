@@ -32,6 +32,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
             All Movies
           </a>
+          <a href="#earning-posts" class="admin-nav-link" data-nav="earning-posts">Earning Posts</a>
         </div>
         <div class="admin-nav-section">
           <div class="admin-nav-label">Categories</div>
@@ -160,6 +161,61 @@
               </select>
             </div>
             <div id="admin-movies-list" class="admin-movie-list" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <section class="admin-panel" id="earning-posts" aria-labelledby="earning-posts-heading">
+          <div class="admin-panel-header">
+            <h2 id="earning-posts-heading">Earning Posts</h2>
+          </div>
+          <div class="admin-panel-body">
+            <form id="earning-post-form" class="admin-form">
+              <input type="hidden" id="earning-post-id">
+              <div class="form-row two-col">
+                <div class="form-group">
+                  <label for="earning-post-title">Title</label>
+                  <input type="text" id="earning-post-title" required placeholder="Freelance Writing Guide">
+                </div>
+                <div class="form-group">
+                  <label for="earning-post-category">Category / Tag</label>
+                  <input type="text" id="earning-post-category" required placeholder="Freelancing">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="earning-post-summary">Short Summary</label>
+                  <textarea id="earning-post-summary" rows="3" required placeholder="Brief overview shown on the earning page"></textarea>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="earning-post-details">Details / Body</label>
+                  <textarea id="earning-post-details" rows="7" required placeholder="Explain the idea, suitable audience, practical tips, and caution"></textarea>
+                </div>
+              </div>
+              <div class="form-row two-col">
+                <div class="form-group">
+                  <label for="earning-post-image">Image URL</label>
+                  <input type="url" id="earning-post-image" placeholder="https://example.com/image.jpg">
+                  <div class="earning-admin-preview">
+                    <img id="earning-post-image-preview" src="" alt="Earning post image preview">
+                    <span id="earning-post-image-placeholder">Image preview</span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="earning-post-status">Status</label>
+                  <select id="earning-post-status">
+                    <option value="published">Published</option>
+                    <option value="draft">Draft</option>
+                  </select>
+                </div>
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <button type="submit" class="admin-btn admin-btn-primary" id="earning-post-submit">Save Earning Post</button>
+                <button type="button" class="admin-btn admin-btn-secondary" id="earning-post-cancel" style="display:none;">Cancel Edit</button>
+              </div>
+            </form>
+            <div id="earning-posts-list" class="admin-movie-list" aria-live="polite" style="margin-top:24px;"></div>
           </div>
         </section>
 
