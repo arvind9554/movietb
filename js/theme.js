@@ -33,9 +33,101 @@
     updateButtons(nextTheme);
   }
 
+  function createEarnLink(className = 'mobile-earn-link') {
+    const link = document.createElement('a');
+    link.href = 'earning.html';
+    link.className = className;
+    link.innerHTML = '<span class="rupee-symbol">₹</span> Earn';
+    return link;
+  }
+
+  function ensureNavigationLinks() {
+    document.querySelectorAll('.navbar').forEach((navbar) => {
+      if (navbar.querySelector('.nav-links')) return;
+      const nav = document.createElement('nav');
+      nav.className = 'nav-links';
+      nav.innerHTML = `
+        <a href="index.html">Home</a>
+        <a href="blog.html">Blog</a>
+        <a href="about.html">About</a>
+      `;
+      nav.appendChild(createEarnLink('earn-link'));
+      navbar.appendChild(nav);
+    });
+  }
+
+  function ensureMobileEarnNavigation() {
+    const navbar = document.querySelector('.navbar');
+    if (!navbar) return;
+
+    const categorySidebar = document.getElementById('categories-sidebar');
+    const sidebarLinks = categorySidebar && categorySidebar.querySelector('.sidebar-links');
+    if (sidebarLinks) {
+      if (!sidebarLinks.querySelector('.mobile-earn-link')) {
+        sidebarLinks.appendChild(createEarnLink());
+      }
+      return;
+    }
+
+    let toggle = navbar.querySelector('.mobile-nav-menu-toggle');
+    if (!toggle) {
+      toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'menu-toggle mobile-nav-menu-toggle';
+      toggle.setAttribute('aria-label', 'Open navigation menu');
+      toggle.setAttribute('aria-controls', 'mobile-navigation-drawer');
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.innerHTML = '<span></span><span></span><span></span>';
+      const logo = navbar.querySelector('.logo');
+      navbar.insertBefore(toggle, logo || navbar.firstElementChild);
+    }
+
+    let drawer = document.getElementById('mobile-navigation-drawer');
+    if (!drawer) {
+      const overlay = document.createElement('div');
+      overlay.className = 'sidebar-overlay mobile-navigation-overlay';
+      overlay.id = 'mobile-navigation-overlay';
+
+      drawer = document.createElement('aside');
+      drawer.className = 'categories-sidebar mobile-navigation-drawer';
+      drawer.id = 'mobile-navigation-drawer';
+      drawer.setAttribute('role', 'dialog');
+      drawer.setAttribute('aria-modal', 'true');
+      drawer.setAttribute('aria-label', 'Mobile navigation');
+      drawer.innerHTML = `
+        <div class="sidebar-header">
+          <span>Navigation</span>
+          <button class="sidebar-close mobile-navigation-close" type="button" aria-label="Close navigation">&times;</button>
+        </div>
+        <nav class="sidebar-links" aria-label="Mobile navigation links">
+          <a href="index.html">Home</a>
+          <a href="blog.html">Blog</a>
+          <a href="about.html">About</a>
+        </nav>
+      `;
+      drawer.querySelector('.sidebar-links').appendChild(createEarnLink());
+      document.body.append(overlay, drawer);
+    }
+  }
+
+  function closeMobileNavigation() {
+    const drawer = document.getElementById('mobile-navigation-drawer');
+    const overlay = document.getElementById('mobile-navigation-overlay');
+    const toggle = document.querySelector('.mobile-nav-menu-toggle');
+    if (!drawer || !overlay) return;
+    drawer.classList.remove('active');
+    overlay.classList.remove('active');
+    if (toggle) {
+      toggle.classList.remove('active');
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-label', 'Open navigation menu');
+    }
+  }
+
   applyTheme(getTheme());
 
   function mountButtons() {
+    ensureNavigationLinks();
     document.querySelectorAll('.navbar').forEach((navbar) => {
       if (navbar.querySelector('.theme-toggle')) return;
       const button = document.createElement('button');
@@ -47,15 +139,46 @@
       if (navLinks) navLinks.appendChild(button);
       else navbar.appendChild(button);
     });
+    ensureMobileEarnNavigation();
     updateButtons(root.getAttribute('data-theme') || getTheme());
   }
 
   document.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+
+    const menuToggle = target.closest('.mobile-nav-menu-toggle');
+    if (menuToggle) {
+      const drawer = document.getElementById('mobile-navigation-drawer');
+      const overlay = document.getElementById('mobile-navigation-overlay');
+      if (!drawer || !overlay) return;
+      const isOpen = drawer.classList.toggle('active');
+      overlay.classList.toggle('active', isOpen);
+      menuToggle.classList.toggle('active', isOpen);
+      menuToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      menuToggle.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+      return;
+    }
+
+    if (target.closest('.mobile-navigation-close, #mobile-navigation-overlay')) {
+      closeMobileNavigation();
+      return;
+    }
+
+    if (target.closest('#mobile-navigation-drawer a')) {
+      closeMobileNavigation();
+      return;
+    }
+
     const button = event.target.closest('.theme-toggle');
     if (!button) return;
     event.preventDefault();
     event.stopPropagation();
     applyTheme(root.getAttribute('data-theme') === 'day' ? 'night' : 'day');
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeMobileNavigation();
   });
 
   if (document.readyState === 'loading') {

@@ -83,6 +83,10 @@ a { color: var(--text-primary); text-decoration: none; }
   padding: 8px;
 }
 
+.mobile-nav-menu-toggle {
+  display: none;
+}
+
 .menu-toggle span {
   width: 22px;
   height: 2.5px;
@@ -264,6 +268,63 @@ a { color: var(--text-primary); text-decoration: none; }
   background: #1f1f1f;
   color: var(--accent);
   padding-left: 26px;
+}
+
+.sidebar-links .mobile-earn-link {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 14px;
+  }
+
+  .mobile-nav-menu-toggle {
+    display: flex;
+    flex: 0 0 auto;
+    order: 0;
+  }
+
+  .navbar > .logo {
+    order: 1;
+  }
+
+  .navbar > .search-box {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .navbar > .nav-links {
+    order: 2;
+    margin-left: auto;
+    flex: 0 1 auto;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .nav-links .earn-link {
+    display: none;
+  }
+
+  .categories-sidebar .sidebar-links .mobile-earn-link {
+    display: block;
+  }
+}
+
+.sidebar-links .mobile-earn-link .rupee-symbol {
+  color: #22c55e;
+  font-weight: 900;
+  text-shadow: 0 0 6px rgba(34, 197, 94, 0.55);
+  animation: rupee-green-glow 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-links .mobile-earn-link .rupee-symbol {
+    animation: none;
+  }
 }
 
 /* ===== Hero ===== */
