@@ -2576,6 +2576,60 @@ body,
   color: #0f172a;
 }
 
+/* Day-mode blog article text contrast */
+:root[data-theme="day"] body.blog-post-page .blog-article,
+:root[data-theme="day"] body.blog-post-page .blog-article * {
+  color: #334155 !important;
+}
+
+:root[data-theme="day"] body.blog-post-page .blog-article h1,
+:root[data-theme="day"] body.blog-post-page .blog-article h2,
+:root[data-theme="day"] body.blog-post-page .blog-article h3,
+:root[data-theme="day"] body.blog-post-page .blog-article h4,
+:root[data-theme="day"] body.blog-post-page .blog-article h5,
+:root[data-theme="day"] body.blog-post-page .blog-article h6 {
+  color: #0f172a !important;
+}
+
+:root[data-theme="day"] body.blog-post-page .blog-article .blog-meta,
+:root[data-theme="day"] body.blog-post-page .blog-article time,
+:root[data-theme="day"] body.blog-post-page .blog-article figcaption,
+:root[data-theme="day"] body.blog-post-page .blog-article caption {
+  color: #475569 !important;
+}
+
+:root[data-theme="day"] body.blog-post-page .blog-article .blog-badge-inline {
+  color: #ffffff !important;
+}
+
+:root[data-theme="day"] body.blog-post-page .blog-article a {
+  color: #b91c1c !important;
+}
+
+:root[data-theme="day"] body.blog-post-page .blog-content blockquote {
+  background: #f1f5f9 !important;
+  border-left: 4px solid #94a3b8;
+  padding: 1rem 1.25rem;
+}
+
+:root[data-theme="day"] body.blog-post-page .blog-content pre,
+:root[data-theme="day"] body.blog-post-page .blog-content code,
+:root[data-theme="day"] body.blog-post-page .blog-content kbd,
+:root[data-theme="day"] body.blog-post-page .blog-content samp {
+  background: #f1f5f9 !important;
+  color: #172033 !important;
+}
+
+:root[data-theme="day"] body.blog-post-page .blog-content pre {
+  border: 1px solid #dbe2ea;
+  padding: 1rem;
+  overflow-x: auto;
+}
+
+:root[data-theme="day"] body.blog-post-page .recommend-section > .recommend-title {
+  color: #0f172a !important;
+}
+
 @media (max-width: 640px) {
   .theme-toggle {
     width: 34px;

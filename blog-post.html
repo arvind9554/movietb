@@ -49,57 +49,6 @@
   <link rel="stylesheet" href="css/responsive.css">
 
   <style>
-    /* Navbar Alignment & Dropdown */
-    .navbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 24px;
-      background-color: #0b0f19;
-      position: relative;
-      z-index: 1000;
-    }
-    .nav-links { display: flex; align-items: center; gap: 20px; }
-    .dropdown { position: relative; display: inline-block; }
-    .dropbtn {
-      background: #1e293b;
-      color: #ffffff;
-      border: 1px solid #334155;
-      padding: 8px 14px;
-      font-size: 14px;
-      border-radius: 6px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .dropdown-content {
-      display: none;
-      position: absolute;
-      right: 0;
-      top: 100%;
-      background-color: #0f172a;
-      min-width: 200px;
-      box-shadow: 0px 8px 20px rgba(0,0,0,0.6);
-      border: 1px solid #1e293b;
-      border-radius: 8px;
-      z-index: 9999;
-      padding: 6px 0;
-      margin-top: 5px;
-    }
-    .dropdown-content a {
-      color: #cbd5e1;
-      padding: 10px 16px;
-      text-decoration: none;
-      display: block;
-      font-size: 13.5px;
-      white-space: nowrap;
-      transition: background 0.2s, color 0.2s;
-    }
-    .dropdown-content a:hover { background-color: #1e293b; color: #e2e8f0; }
-    .dropdown:hover .dropdown-content,
-    .dropdown.open .dropdown-content { display: block; }
-
     /* Blog hero poster: portrait/landscape dono ke liye safe */
     .blog-article .blog-hero-img {
       display: block;
@@ -189,7 +138,7 @@
     }
   </style>
 </head>
-<body>
+<body class="blog-post-page">
 
   <header class="navbar">
     <div class="logo"><a href="index.html">Movie<span class="accent">TB</span></a></div>
@@ -202,19 +151,6 @@
       <a href="blog.html">Blog</a>
       <a href="about.html">About</a>
       <a href="earning.html" class="earn-link"><span class="rupee-symbol">₹</span> Earn</a>
-      <div class="dropdown" id="cat-dropdown">
-        <button class="dropbtn" type="button">Categories <span class="arrow">▾</span></button>
-        <div class="dropdown-content">
-          <!-- NOTE: labels aur slugs apne category.html ke hisaab se verify karo -->
-          <a href="category.html?cat=latest-trailers">Trailers</a>
-          <a href="category.html?cat=hollywood-english">Hollywood (English)</a>
-          <a href="category.html?cat=south-dubbed-movies">Bollywood</a>
-          <a href="category.html?cat=classic-cinema">Hollywood</a>
-          <a href="category.html?cat=movie-reviews">Web Series</a>
-          <a href="category.html?cat=story-tv">Story TV</a>
-          <a href="category.html?cat=bhojpuri-movies">Bhojpuri Movies</a>
-        </div>
-      </div>
     </nav>
   </header>
 
@@ -267,19 +203,6 @@
   </footer>
 
   <script type="module" src="js/main.js?v=4"></script>
-
-  <!-- Dropdown: mobile par click se khule -->
-  <script>
-    (function () {
-      var dd = document.getElementById('cat-dropdown');
-      if (!dd) return;
-      dd.querySelector('.dropbtn').addEventListener('click', function (e) {
-        e.stopPropagation();
-        dd.classList.toggle('open');
-      });
-      document.addEventListener('click', function () { dd.classList.remove('open'); });
-    })();
-  </script>
 
   <!-- Blog page logic -->
   <script type="module">
