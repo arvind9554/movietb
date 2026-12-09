@@ -146,6 +146,36 @@ async function performSearch() {
 
   const trimmedQuery = (searchQuery || '').trim().replace(/\s+/g, ' ');
   const cleanQuery = normalizeSearchText(trimmedQuery);
+  if (trimmedQuery) {
+    const title = `Search "${trimmedQuery}" - MovieTB`;
+    const description = `Browse MovieTB search results for ${trimmedQuery}, including movies, trailers and web series.`;
+    const canonical = `https://www.movietb.com/search.html?q=${encodeURIComponent(trimmedQuery)}`;
+    document.title = title;
+    document.querySelector('meta[name="description"]')?.setAttribute('content', description);
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', canonical);
+    document.querySelector('meta[property="og:url"]')?.setAttribute('content', canonical);
+    document.querySelector('meta[property="og:title"]')?.setAttribute('content', title);
+    document.querySelector('meta[property="og:description"]')?.setAttribute('content', description);
+    document.querySelector('meta[name="twitter:url"]')?.setAttribute('content', canonical);
+    document.querySelector('meta[name="twitter:title"]')?.setAttribute('content', title);
+    document.querySelector('meta[name="twitter:description"]')?.setAttribute('content', description);
+
+    let breadcrumbSchema = document.getElementById('movietb-search-breadcrumb');
+    if (!breadcrumbSchema) {
+      breadcrumbSchema = document.createElement('script');
+      breadcrumbSchema.id = 'movietb-search-breadcrumb';
+      breadcrumbSchema.type = 'application/ld+json';
+      document.head.appendChild(breadcrumbSchema);
+    }
+    breadcrumbSchema.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://movietb.com/' },
+        { '@type': 'ListItem', position: 2, name: `Search: ${trimmedQuery}`, item: canonical }
+      ]
+    });
+  }
   if (heading) {
     heading.innerText = trimmedQuery ? `Search Results for: "${trimmedQuery}"` : 'Search Results';
   }

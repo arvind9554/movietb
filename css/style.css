@@ -1,4 +1,4 @@
-/* ===== Variables ===== */
+﻿/* ===== Variables ===== */
 :root {
   --bg: #0d0d0d;
   --bg-elevated: #161616;
@@ -13,6 +13,7 @@
   --shadow: 0 10px 25px rgba(0,0,0,0.5);
   --transition: 0.25s ease;
 }
+
 
 /* ===== Base ===== */
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -38,6 +39,28 @@ a { color: var(--text-primary); text-decoration: none; }
   top: 0;
   z-index: 100;
   border-bottom: 1px solid var(--border);
+}
+
+@media (min-width: 901px) {
+  .navbar {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) auto minmax(300px, 1fr);
+  }
+
+  .navbar-left,
+  .navbar > .logo {
+    justify-self: start;
+  }
+
+  .navbar > .search-box,
+  .navbar .search-box {
+    justify-self: center;
+  }
+
+  .navbar > .nav-links,
+  .navbar .nav-links {
+    justify-self: end;
+  }
 }
 
 .navbar-left {
@@ -754,17 +777,17 @@ a { color: var(--text-primary); text-decoration: none; }
 .search-box {
   display: flex;
   align-items: center;
-  background: #1a1a1a;
-  border: 1px solid #333;
+  background: #000000;
+  border: 1px solid #343434;
   border-radius: 50px;
   padding: 4px 4px 4px 20px;
   transition: all 0.3s ease;
-  box-shadow: 0 0 0 rgba(229, 9, 20, 0);
+  box-shadow: none;
 }
 
 .search-box:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 12px rgba(229, 9, 20, 0.4);
+  border-color: #555555;
+  box-shadow: none;
 }
 
 .search-box input {
@@ -778,7 +801,7 @@ a { color: var(--text-primary); text-decoration: none; }
 }
 
 .search-box input::placeholder {
-  color: #888;
+  color: #777;
 }
 
 .search-box button {
@@ -1013,19 +1036,19 @@ a { color: var(--text-primary); text-decoration: none; }
 
 
 #closeAdBtn {
-    background: rgba(0, 0, 0, 0.4); /* हल्का पारदर्शी बैकग्राउंड */
+    background: rgba(0, 0, 0, 0.4); /* à¤¹à¤²à¥à¤•à¤¾ à¤ªà¤¾à¤°à¤¦à¤°à¥à¤¶à¥€ à¤¬à¥ˆà¤•à¤—à¥à¤°à¤¾à¤‰à¤‚à¤¡ */
     color: #ffffff;
     border: 1px solid rgba(255, 255, 255, 0.3);
     font-size: 20px;
     font-weight: bold;
     width: 38px;
     height: 38px;
-    border-radius: 50%; /* गोल बटन */
+    border-radius: 50%; /* à¤—à¥‹à¤² à¤¬à¤Ÿà¤¨ */
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    backdrop-filter: blur(4px); /* ग्लास फील */
+    backdrop-filter: blur(4px); /* à¤—à¥à¤²à¤¾à¤¸ à¤«à¥€à¤² */
     transition: all 0.3s ease;
 }
 
@@ -1036,7 +1059,7 @@ a { color: var(--text-primary); text-decoration: none; }
 }
 
 #closeAdBtn:not(:disabled):hover {
-    background: rgba(255, 0, 0, 0.7); /* होवर करने पर हल्का लाल */
+    background: rgba(255, 0, 0, 0.7); /* à¤¹à¥‹à¤µà¤° à¤•à¤°à¤¨à¥‡ à¤ªà¤° à¤¹à¤²à¥à¤•à¤¾ à¤²à¤¾à¤² */
     border-color: #ff4d4d;
     transform: scale(1.05);
 }
@@ -1427,7 +1450,7 @@ body.player-fullscreen-active .movietb-below-player {
 
 
 /* =========================================================
-   NEW — HOMEPAGE HERO CAROUSEL
+   NEW - HOMEPAGE HERO CAROUSEL
    All selectors below are scoped to .hero.hero-enhanced or to
    brand-new class names (hero-content, hero-meta-pill,
    hero-btn, hero-dot, slider-arrow, movie-grid.home-row).
@@ -1563,7 +1586,7 @@ body.player-fullscreen-active .movietb-below-player {
 }
 
 /* =========================================================
-   NEW — TRAILER CAROUSEL (2 cards desktop / 1 + partial mobile)
+   NEW - TRAILER CAROUSEL (2 cards desktop / 1 + partial mobile)
    ========================================================= */
 .trailers-slider-container {
   position: relative;
@@ -1612,7 +1635,7 @@ body.player-fullscreen-active .movietb-below-player {
 .slider-arrow.is-disabled { opacity: 0.25; pointer-events: none; }
 
 /* =========================================================
-   NEW — MOBILE/TABLET HORIZONTAL ROWS FOR OTHER CATEGORIES
+   NEW - MOBILE/TABLET HORIZONTAL ROWS FOR OTHER CATEGORIES
    Base rule only; actual display:flex switch happens inside
    media queries in responsive.css so desktop grid is untouched.
    ========================================================= */
@@ -1624,7 +1647,7 @@ body.player-fullscreen-active .movietb-below-player {
 .movie-grid.home-row::-webkit-scrollbar { display: none; }
 
 /* =========================================================
-   NEW — POPULAR CATEGORIES (icon pill row)
+   NEW - POPULAR CATEGORIES (icon pill row)
    Uses MovieTB's real existing categories (same ones as the
    sidebar) - just presented as icon pills, same as reference.
    ========================================================= */
@@ -2113,3 +2136,390 @@ header {
     gap: 6px;
   }
 }
+
+/* ===== Day / Night theme ===== */
+.theme-toggle {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-primary);
+  cursor: pointer;
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+  transition: color 0.25s ease, background 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+}
+
+.theme-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.theme-toggle:hover {
+  color: var(--accent);
+  border-color: rgba(229, 9, 20, 0.45);
+  transform: translateY(-1px);
+}
+
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+body,
+.navbar,
+.categories-sidebar,
+.site-footer,
+.movie-card,
+.movie-info-card,
+.earning-post-card,
+.blog-card,
+.movietb-reactions,
+.movietb-movie-info,
+.movietb-ad-placeholder,
+.movietb-related,
+.movietb-related-card,
+.search-box input {
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+:root[data-theme="day"] {
+  --bg: #f8fafc;
+  --bg-elevated: #ffffff;
+  --bg-card: #ffffff;
+  --border: #dbe2ea;
+  --text-primary: #172033;
+  --text-secondary: #4b5565;
+  --text-muted: #718096;
+  --shadow: 0 10px 28px rgba(15, 23, 42, 0.10);
+}
+
+:root[data-theme="day"] body {
+  background: #f8fafc;
+  color: #172033;
+}
+
+:root[data-theme="day"] .navbar,
+:root[data-theme="day"] header.navbar {
+  background: #ffffff !important;
+  border-bottom-color: #dbe2ea;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08) !important;
+}
+
+:root[data-theme="day"] .theme-toggle {
+  background: #f1f5f9;
+  border-color: #dbe2ea;
+  color: #334155;
+}
+
+:root[data-theme="day"] .menu-toggle span {
+  background: #172033;
+}
+
+:root[data-theme="day"] .nav-links a,
+:root[data-theme="day"] header nav a {
+  color: #334155 !important;
+}
+
+:root[data-theme="day"] .nav-links a:hover {
+  color: #b91c1c !important;
+}
+
+:root[data-theme="day"] .search-box input {
+  background: #ffffff;
+  border: 0;
+  color: #172033;
+}
+
+:root[data-theme="day"] .search-box {
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  box-shadow: none;
+}
+
+:root[data-theme="day"] .search-box:focus-within {
+  border-color: #94a3b8;
+  box-shadow: none;
+}
+
+:root[data-theme="night"] .search-box {
+  background: #000000;
+  border: 1px solid #343434;
+  box-shadow: none;
+}
+
+:root[data-theme="night"] .search-box input {
+  background: #000000;
+  border: 0;
+  color: #ffffff;
+}
+
+:root[data-theme="night"] .search-box:focus-within {
+  border-color: #555555;
+  box-shadow: none;
+}
+
+:root[data-theme="day"] .search-box button {
+  background: linear-gradient(135deg, #e50914, #b0060f);
+  border-color: #e50914;
+  color: #ffffff;
+}
+
+:root[data-theme="day"] .search-box input::placeholder {
+  color: #64748b;
+}
+
+:root[data-theme="day"] .categories-sidebar,
+:root[data-theme="day"] .sidebar-header,
+:root[data-theme="day"] .sidebar-links a {
+  background: #ffffff;
+  border-color: #dbe2ea;
+  color: #334155;
+}
+
+:root[data-theme="day"] .sidebar-links a:hover {
+  background: #f1f5f9;
+  color: #b91c1c;
+}
+
+:root[data-theme="day"] .hero {
+  background: radial-gradient(ellipse at top, #ffffff 0%, #f8fafc 75%);
+  border-color: #dbe2ea !important;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08) !important;
+}
+
+:root[data-theme="day"] .hero-overlay {
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.82) 0%,
+    rgba(0, 0, 0, 0.58) 24%,
+    rgba(0, 0, 0, 0.28) 48%,
+    rgba(0, 0, 0, 0.06) 72%,
+    transparent 100%
+  );
+}
+
+:root[data-theme="day"] .hero-content h1,
+:root[data-theme="day"] .hero.hero-enhanced h1,
+:root[data-theme="day"] .hero.hero-enhanced .hero-tagline {
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.82), 0 1px 3px rgba(0, 0, 0, 0.78);
+}
+
+:root[data-theme="day"] .hero-meta-pill,
+:root[data-theme="day"] .hero.hero-enhanced .hero-meta .hero-meta-pill {
+  background: rgba(0, 0, 0, 0.48);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+:root[data-theme="day"] .hero-badge {
+  background: rgba(229, 9, 20, 0.92);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+}
+
+:root[data-theme="day"] .movie-card,
+:root[data-theme="day"] .poster-card-img,
+:root[data-theme="day"] .earning-post-card,
+:root[data-theme="day"] .blog-card,
+:root[data-theme="day"] .movie-info-card,
+:root[data-theme="day"] .movietb-reactions,
+:root[data-theme="day"] .movietb-movie-info,
+:root[data-theme="day"] .movietb-related,
+:root[data-theme="day"] .movietb-related-card,
+:root[data-theme="day"] .movietb-ad-frame,
+:root[data-theme="day"] .about-section,
+:root[data-theme="day"] .feedback-section,
+:root[data-theme="day"] .feedback-card,
+:root[data-theme="day"] .earning-empty,
+:root[data-theme="day"] .category-pill,
+:root[data-theme="day"] .static-page {
+  background: #ffffff;
+  border-color: #dbe2ea;
+  color: #172033;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="day"] .card-details,
+:root[data-theme="day"] .blog-card-body,
+:root[data-theme="day"] .earning-post-body {
+  color: #172033;
+}
+
+:root[data-theme="day"] .card-details h3,
+:root[data-theme="day"] .poster-card-title,
+:root[data-theme="day"] .blog-card h3,
+:root[data-theme="day"] .earning-post-card h2,
+:root[data-theme="day"] .movietb-movie-title,
+:root[data-theme="day"] .movietb-related-heading,
+:root[data-theme="day"] .movietb-related-card h3,
+:root[data-theme="day"] .about-section h2,
+:root[data-theme="day"] .feedback-heading,
+:root[data-theme="day"] .static-page h1,
+:root[data-theme="day"] .static-page h2 {
+  color: #172033;
+}
+
+:root[data-theme="day"] .card-meta,
+:root[data-theme="day"] .poster-card-meta,
+:root[data-theme="day"] .blog-card-body p,
+:root[data-theme="day"] .earning-post-summary,
+:root[data-theme="day"] .earning-post-details,
+:root[data-theme="day"] .movietb-info-row dd,
+:root[data-theme="day"] .movietb-related-card p,
+:root[data-theme="day"] .about-section p,
+:root[data-theme="day"] .feedback-text,
+:root[data-theme="day"] .static-page p {
+  color: #4b5565;
+}
+
+/* Day-mode content contrast fixes */
+:root[data-theme="day"] .about-hero h1 {
+  color: #0f172a;
+}
+
+:root[data-theme="day"] .about-hero p {
+  color: #475569;
+}
+
+:root[data-theme="day"] .movie-info-card h1,
+:root[data-theme="day"] .nr-info h1,
+:root[data-theme="day"] .movietb-movie-title,
+:root[data-theme="day"] .movie-info-card .info-value,
+:root[data-theme="day"] .nr-info .info-value {
+  color: #0f172a;
+}
+
+:root[data-theme="day"] .movie-tags,
+:root[data-theme="day"] .info-label,
+:root[data-theme="day"] .summary-box {
+  color: #475569;
+  border-color: #dbe2ea;
+}
+
+:root[data-theme="day"] .movie-tags > span:not(.tag):not(.meta-dot) {
+  color: #0f172a;
+  font-weight: 700;
+}
+
+:root[data-theme="day"] .summary-box {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+:root[data-theme="day"] .movietb-rating-score,
+:root[data-theme="day"] .movietb-rating-count,
+:root[data-theme="day"] .movietb-like-count,
+:root[data-theme="day"] .badge,
+:root[data-theme="day"] .poster-card-badge {
+  color: #0f172a;
+}
+
+:root[data-theme="day"] .movietb-react-btn,
+:root[data-theme="day"] .movietb-rating,
+:root[data-theme="day"] .movie-tags,
+:root[data-theme="day"] .movie-card .badge,
+:root[data-theme="day"] .poster-card-badge {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
+}
+
+:root[data-theme="day"] .movietb-react-btn.is-active {
+  background: #fee2e2;
+  border-color: #e50914;
+  color: #991b1b;
+}
+
+:root[data-theme="day"] .movietb-info-toggle {
+  background: #ffffff;
+  border: 1px solid #94a3b8;
+  color: #0f172a;
+  opacity: 1;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="day"] .movietb-info-toggle:hover,
+:root[data-theme="day"] .movietb-info-toggle:focus-visible,
+:root[data-theme="day"] .movietb-info-toggle:active {
+  background: #f1f5f9;
+  border-color: #e50914;
+  color: #0f172a;
+  opacity: 1;
+}
+
+:root[data-theme="day"] select,
+:root[data-theme="day"] .search-results,
+:root[data-theme="day"] .search-result,
+:root[data-theme="day"] .dropdown,
+:root[data-theme="day"] .dropdown-content {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #172033;
+}
+
+:root[data-theme="day"] .site-footer {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  border-top: 1px solid #dbe2ea;
+  box-shadow: 0 -4px 24px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="day"] .footer-links-list a,
+:root[data-theme="day"] .footer-tagline,
+:root[data-theme="day"] .footer-legal,
+:root[data-theme="day"] .footer-copy,
+:root[data-theme="day"] .developer-credit,
+:root[data-theme="day"] .social-heading,
+:root[data-theme="day"] .social-title {
+  color: #64748b;
+}
+
+:root[data-theme="day"] .social-btn {
+  background: #f1f5f9;
+  border-color: #dbe2ea;
+  color: #475569;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.08);
+}
+
+/* Day-mode earning page text contrast */
+:root[data-theme="day"] .earning-hero h1 {
+  color: #0f172a;
+}
+
+:root[data-theme="day"] .earning-empty h2 {
+  color: #0f172a;
+}
+
+:root[data-theme="day"] .earning-empty p {
+  color: #475569;
+}
+
+:root[data-theme="day"] .footer-heading {
+  color: #0f172a;
+}
+
+@media (max-width: 640px) {
+  .theme-toggle {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+  }
+}
+

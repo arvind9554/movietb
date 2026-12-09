@@ -118,23 +118,26 @@ export function resolveHeroImage(movie) {
 // Utility to create Movie HTML Card (Fixed Fallback Syntax Error)
 export function createMovieCard(movie, id) {
     const { primary, fallback } = resolvePoster(movie);
+    const safeTitle = escapeCardText(movie.title || 'Untitled');
+    const safeId = encodeURIComponent(id);
 
     return `
-    <div class="movie-card" onclick="window.location.href='movie.html?id=${id}'">
+    <a class="movie-card" href="movie.html?id=${safeId}" aria-label="Open ${safeTitle}">
         <div class="poster-wrapper">
             <img 
-              src="${primary}"
-              alt="${movie.title}"
+              src="${escapeCardText(primary)}"
+              alt="${safeTitle} movie poster"
               loading="lazy"
+              decoding="async"
               onerror="this.onerror=null;this.src='${fallback}';"
             />
             <span class="badge">${movie.format || 'HD'}</span>
         </div>
         <div class="card-details">
-            <h3>${movie.title}</h3>
+            <h3>${safeTitle}</h3>
             <div class="card-meta">${movie.year || ''} ${movie.language || ''}</div>
         </div>
-    </div>
+    </a>
     `;
 }
 
@@ -212,8 +215,9 @@ export function createPosterCard(movie, id) {
         <div class="poster-card-img">
             <img
               src="${escapeCardText(primary)}"
-              alt="${title}"
+              alt="${title} movie poster"
               loading="lazy"
+              decoding="async"
               onerror="this.onerror=null;this.src='${fallback}';"
             />
             ${badge}

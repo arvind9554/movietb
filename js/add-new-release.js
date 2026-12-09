@@ -134,7 +134,7 @@ function renderReleases() {
       <div class="nr-row" data-id="${escapeHtml(m.id)}"
         style="display:flex;align-items:center;gap:12px;padding:10px;margin-bottom:10px;
                background:#1a1a1a;border:1px solid var(--border);border-radius:10px;">
-        <img src="${escapeHtml(poster)}" alt="" loading="lazy"
+        <img src="${escapeHtml(poster)}" alt="${escapeHtml(m.title || 'Movie')} poster" loading="lazy" decoding="async"
           onerror="this.onerror=null;this.src='${PLACEHOLDER_POSTER}'"
           style="width:48px;height:68px;object-fit:cover;border-radius:6px;flex-shrink:0;">
         <div style="flex:1;min-width:0;">

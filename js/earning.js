@@ -42,6 +42,22 @@ function writeCache(posts) {
   }
 }
 
+function safeEarningImageUrl(value) {
+  const url = String(value || '').trim();
+  if (!url) return '';
+  if (/[\u0000-\u001F\u007F]/.test(url) || url.includes('\\')) return '';
+  if (url.startsWith('./') || (url.startsWith('/') && !url.startsWith('//'))) return url;
+  if (!/^https:\/\//i.test(url)) return '';
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' && parsed.hostname && !parsed.username && !parsed.password
+      ? parsed.href
+      : '';
+  } catch (_) {
+    return '';
+  }
+}
+
 function renderEmpty() {
   if (!grid) return;
   grid.innerHTML = `
@@ -59,9 +75,34 @@ function renderPosts(posts) {
     return;
   }
 
+  const firstPost = posts[0];
+  const firstImage = safeEarningImageUrl(firstPost.imageUrl) || 'https://movietb.com/assets/images/placeholder.jpg';
+  document.getElementById('earning-og-image')?.setAttribute('content', firstImage);
+  document.getElementById('earning-twitter-image')?.setAttribute('content', firstImage);
+
+  let schema = document.getElementById('movietb-earning-schema');
+  if (!schema) {
+    schema = document.createElement('script');
+    schema.id = 'movietb-earning-schema';
+    schema.type = 'application/ld+json';
+    document.head.appendChild(schema);
+  }
+  schema.textContent = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'Online Earning Guides',
+    itemListElement: posts.map((post, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: post.title || 'Earning Guide',
+      description: post.summary || post.details || '',
+      ...(safeEarningImageUrl(post.imageUrl) ? { image: safeEarningImageUrl(post.imageUrl) } : {})
+    }))
+  });
+
   grid.innerHTML = posts.map(post => `
     <article class="earning-post-card">
-      ${post.imageUrl ? `<img class="earning-post-image" src="${escapeHtml(post.imageUrl)}" alt="${escapeHtml(post.title || 'Earning guide')}" loading="lazy" onerror="this.style.display='none'">` : ''}
+      ${safeEarningImageUrl(post.imageUrl) ? `<img class="earning-post-image" src="${escapeHtml(safeEarningImageUrl(post.imageUrl))}" alt="${escapeHtml(post.title || 'Earning guide')} earning guide image" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ''}
       <div class="earning-post-body">
         ${post.category ? `<span class="earning-post-category">${escapeHtml(post.category)}</span>` : ''}
         <h2>${escapeHtml(post.title || 'Untitled Guide')}</h2>

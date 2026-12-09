@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="hi">
 <head>
+  <script src="js/theme.js?v=2"></script>
   <meta charset="UTF-8">
   <meta name="application-name" content="MovieTB" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,6 +10,7 @@
   <meta name="referrer" content="no-referrer-when-downgrade" />
 
   <title>MovieTB - Watch Latest Trailers, South Movies & Web Series</title>
+  <meta name="description" content="Discover latest movie trailers, South dubbed movies, Bollywood releases, Hollywood films and web series on MovieTB." />
   <link rel="canonical" href="https://www.movietb.com/" />
 
   <!-- Preconnect to speed up Firebase & Analytics -->
@@ -36,12 +38,17 @@
   <meta name="twitter:image" content="https://www.movietb.com/assets/images/placeholder.jpg" />
 
   <!-- Schema Markup -->
-  <script type="application/ld+json">
+  <script id="movietb-website-schema" type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebSite",
     "name": "MovieTB",
-    "url": "https://www.movietb.com/"
+    "url": "https://movietb.com/",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": "https://movietb.com/search.html?q={search_term_string}",
+      "query-input": "required name=search_term_string"
+    }
   }
   </script>
 

@@ -95,6 +95,68 @@ async function loadMovieDetails() {
     }
 
     document.title = `${movie.title || 'Movie'} - MovieTB`;
+    const shortDescription = String(movie.summary || movie.description || movie.tagline ||
+      `${movie.title || 'Movie'} details, trailers and available information on MovieTB.`)
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 160);
+    const canonicalUrl = `https://movietb.com/movie.html?id=${encodeURIComponent(movieId)}`;
+    const posterUrl = resolveRelatedPoster(movie);
+    const absolutePosterUrl = posterUrl && posterUrl.startsWith('http')
+      ? posterUrl
+      : new URL(posterUrl || 'assets/images/placeholder.jpg', window.location.origin).href;
+
+    const setMetaContent = (selector, content) => {
+      document.querySelector(selector)?.setAttribute('content', content);
+    };
+
+    setMetaContent('meta[name="description"]', shortDescription);
+    setMetaContent('meta[property="og:url"]', canonicalUrl);
+    setMetaContent('meta[property="og:title"]', `${movie.title || 'Movie'} - MovieTB`);
+    setMetaContent('meta[property="og:description"]', shortDescription);
+    setMetaContent('meta[property="og:image"]', absolutePosterUrl);
+    setMetaContent('meta[name="twitter:url"]', canonicalUrl);
+    setMetaContent('meta[name="twitter:title"]', `${movie.title || 'Movie'} - MovieTB`);
+    setMetaContent('meta[name="twitter:description"]', shortDescription);
+    setMetaContent('meta[name="twitter:image"]', absolutePosterUrl);
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', canonicalUrl);
+
+    const movieSchema = document.getElementById('movietb-movie-schema');
+    if (movieSchema) {
+      const schemaData = {
+        '@context': 'https://schema.org',
+        '@type': 'Movie',
+        name: movie.title || 'Movie',
+        description: shortDescription,
+        url: canonicalUrl,
+        image: absolutePosterUrl
+      };
+      if (movie.year) schemaData.datePublished = String(movie.year);
+      if (movie.director) schemaData.director = { '@type': 'Person', name: movie.director };
+      if (movie.starCast) {
+        schemaData.actor = String(movie.starCast).split(',').map(name => ({
+          '@type': 'Person',
+          name: name.trim()
+        })).filter(actor => actor.name);
+      }
+      movieSchema.textContent = JSON.stringify(schemaData);
+    }
+
+    let breadcrumbSchema = document.getElementById('movietb-breadcrumb-schema');
+    if (!breadcrumbSchema) {
+      breadcrumbSchema = document.createElement('script');
+      breadcrumbSchema.id = 'movietb-breadcrumb-schema';
+      breadcrumbSchema.type = 'application/ld+json';
+      document.head.appendChild(breadcrumbSchema);
+    }
+    breadcrumbSchema.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://movietb.com/' },
+        { '@type': 'ListItem', position: 2, name: movie.title || 'Movie', item: canonicalUrl }
+      ]
+    });
 
     if (typeof gtag === 'function') {
       gtag('event', 'page_view', {
@@ -265,7 +327,7 @@ function renderNewReleasePage(wrapper, movie, id) {
   wrapper.innerHTML = `
     <div class="nr-detail">
       <div class="nr-poster-col">
-        <img class="nr-poster" src="${escapeHtml(poster)}" alt="${escapeHtml(title)}"
+        <img class="nr-poster" src="${escapeHtml(poster)}" alt="${escapeHtml(title)} movie poster" fetchpriority="high" decoding="async"
           onerror="this.onerror=null;this.src='assets/images/placeholder.jpg';">
 
         <a class="nr-download-btn poster-telegram-strip" id="nr-download-btn" href="${escapeHtml(ctaHref)}" ${ctaAttrs}>
@@ -1060,7 +1122,7 @@ async function loadRelatedMovies(movie, currentId) {
       return `
         <a class="movietb-related-card movietb-card" href="${href}" aria-label="Open ${escapeHtml(title)}">
           <div class="movietb-related-poster">
-            <img src="${escapeHtml(poster)}" alt="${escapeHtml(title)}" loading="lazy"
+            <img src="${escapeHtml(poster)}" alt="${escapeHtml(title)} poster" loading="lazy" decoding="async"
               onerror="this.onerror=null;this.src='assets/images/placeholder.jpg';">
           </div>
           <h3>${escapeHtml(title)}</h3>

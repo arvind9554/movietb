@@ -292,7 +292,7 @@ function buildMovieRow(movie, { compact = false } = {}) {
 
   return `
     <article class="admin-movie-row" data-id="${escapeAttr(movie.id)}">
-      <img class="admin-movie-poster" src="${escapeAttr(poster)}" alt="" loading="lazy"
+      <img class="admin-movie-poster" src="${escapeAttr(poster)}" alt="${escapeAttr(movie.title || 'Movie')} poster" loading="lazy" decoding="async"
         onerror="this.onerror=null;this.src='${PLACEHOLDER_POSTER}'">
       <div class="admin-movie-info">
         <h3>${escapeHtml(movie.title || 'Untitled')}</h3>
@@ -438,11 +438,37 @@ function invalidateEarningCache() {
   } catch (_) { /* ignore */ }
 }
 
+function validateEarningImageUrl(value) {
+  const url = String(value || '').trim();
+  if (!url) return { valid: true, url: '' };
+  if (/[\u0000-\u001F\u007F]/.test(url) || url.includes('\\')) {
+    return { valid: false, message: 'Enter a valid HTTPS URL or safe relative image path.' };
+  }
+  if (url.startsWith('./') || (url.startsWith('/') && !url.startsWith('//'))) {
+    return { valid: true, url };
+  }
+  if (!/^https:\/\//i.test(url)) {
+    return { valid: false, message: 'Image URL must use HTTPS, ./, or / paths. javascript:, data:, and other schemes are not allowed.' };
+  }
+
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password) {
+      return { valid: false, message: 'Enter a valid HTTPS image URL or a safe relative image path.' };
+    }
+    return { valid: true, url: parsed.href };
+  } catch (_) {
+    return { valid: false, message: 'Enter a valid HTTPS image URL or a safe relative image path.' };
+  }
+}
+
 function updateEarningImagePreview() {
   const input = document.getElementById('earning-post-image');
   const image = document.getElementById('earning-post-image-preview');
   if (!input || !image) return;
-  const url = input.value.trim();
+  const result = validateEarningImageUrl(input.value);
+  input.setCustomValidity(result.valid ? '' : result.message);
+  const url = result.valid ? result.url : '';
   if (!url) {
     image.classList.remove('visible');
     image.removeAttribute('src');
@@ -479,7 +505,7 @@ function renderEarningPostRows() {
 
   list.innerHTML = earningPostsCache.map(post => `
     <article class="admin-movie-row earning-post-row" data-earning-id="${escapeAttr(post.id)}">
-      <img class="admin-movie-poster" src="${escapeAttr(post.imageUrl || PLACEHOLDER_POSTER)}" alt=""
+      <img class="admin-movie-poster" src="${escapeAttr(post.imageUrl || PLACEHOLDER_POSTER)}" alt="${escapeAttr(post.title || 'Earning post')} image" loading="lazy" decoding="async"
         onerror="this.onerror=null;this.src='${PLACEHOLDER_POSTER}'">
       <div class="admin-movie-info">
         <h3>${escapeHtml(post.title || 'Untitled Post')}</h3>
@@ -532,12 +558,21 @@ async function saveEarningPost(event) {
   const submit = document.getElementById('earning-post-submit');
   if (submit) submit.disabled = true;
 
+  const imageValidation = validateEarningImageUrl(document.getElementById('earning-post-image').value);
+  if (!imageValidation.valid) {
+    document.getElementById('earning-post-image')?.setCustomValidity(imageValidation.message);
+    document.getElementById('earning-post-image')?.reportValidity();
+    showToast(imageValidation.message, 'error');
+    if (submit) submit.disabled = false;
+    return;
+  }
+
   const postData = {
     title: document.getElementById('earning-post-title').value.trim(),
     category: document.getElementById('earning-post-category').value.trim(),
     summary: document.getElementById('earning-post-summary').value.trim(),
     details: document.getElementById('earning-post-details').value.trim(),
-    imageUrl: document.getElementById('earning-post-image').value.trim(),
+    imageUrl: imageValidation.url,
     status: document.getElementById('earning-post-status').value,
     updatedAt: serverTimestamp(),
   };
