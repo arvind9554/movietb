@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="hi">
 <head>
-  <script src="js/theme.js?v=3"></script>
-  <script src="js/voice-search.js?v=2" defer></script>
+  <script src="js/theme.js?v=5"></script>
+  <script src="js/voice-search.js?v=5" defer></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
@@ -21,8 +21,8 @@
     gtag('config', 'G-KTG82NK7YD');
   </script>
 
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/responsive.css?v=5">
 
   <style>
     .dl-wrap { max-width: 760px; margin: 28px auto 10px; }
@@ -238,13 +238,13 @@
     </div>
   </footer>
 
-  <script type="module" src="js/main.js?v=4"></script>
+  <script type="module" src="js/main.js?v=5"></script>
 
   <script type="module">
-    import { db } from './js/firebase-config.js?v=4';
+    import { db } from './js/firebase-config.js?v=5';
     import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-    import * as siteConfig from './js/site-config.js?v=4';
-    import { registerPublicCacheInvalidation } from './js/public-cache-invalidation.js?v=4';
+    import * as siteConfig from './js/site-config.js?v=5';
+    import { registerPublicCacheInvalidation } from './js/public-cache-invalidation.js?v=5';
 
     const DOWNLOAD_CACHE_TTL_MS = 15 * 60 * 1000;
     const downloadMovieMemoryCache = new Map();
@@ -489,7 +489,7 @@
     async function loadAds() {
       let ads = null;
       try {
-        ads = await import('./js/ads.js?v=4');
+        ads = await import('./js/ads.js?v=5');
       } catch (err) {
         console.warn('[download] ads.js load nahi hua:', err);
       }

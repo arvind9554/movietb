@@ -1,4 +1,4 @@
-import { db } from './firebase-config.js?v=4';
+import { db } from './firebase-config.js?v=5';
 import { collection, getDocs, query, where, getDocsFromCache, getDocsFromServer } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 // ===== Skeleton Shimmer Loading Cards Builder =====

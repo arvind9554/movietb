@@ -1,7 +1,7 @@
-import { db } from './firebase-config.js?v=4';
+import { db } from './firebase-config.js?v=5';
 import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-import { createMovieCard, renderSkeletonCards } from './main.js?v=4';
-import { registerPublicCacheInvalidation } from './public-cache-invalidation.js?v=4';
+import { createMovieCard, renderSkeletonCards } from './main.js?v=5';
+import { registerPublicCacheInvalidation } from './public-cache-invalidation.js?v=5';
 
 const urlParams = new URLSearchParams(window.location.search);
 const searchQuery = urlParams.get('q');

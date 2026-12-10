@@ -1,8 +1,8 @@
-import { db } from './firebase-config.js?v=4';
+import { db } from './firebase-config.js?v=5';
 import { doc, getDoc, collection, getDocs, query, where, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-import { getYouTubeId } from './main.js?v=4';
-import { TELEGRAM_JOIN_URL, USE_TIMER_PAGE } from './site-config.js?v=4';
-import { registerPublicCacheInvalidation } from './public-cache-invalidation.js?v=4';
+import { getYouTubeId } from './main.js?v=5';
+import { TELEGRAM_JOIN_URL, USE_TIMER_PAGE } from './site-config.js?v=5';
+import { registerPublicCacheInvalidation } from './public-cache-invalidation.js?v=5';
 
 const urlParams = new URLSearchParams(window.location.search);
 const movieId = urlParams.get('id');

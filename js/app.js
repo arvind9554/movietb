@@ -1,7 +1,7 @@
-import { db } from './firebase-config.js?v=4';
+import { db } from './firebase-config.js?v=5';
 import { collection, getDocs, query, where, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-import * as mainModule from './main.js?v=4';
-import { registerPublicCacheInvalidation } from './public-cache-invalidation.js?v=4';
+import * as mainModule from './main.js?v=5';
+import { registerPublicCacheInvalidation } from './public-cache-invalidation.js?v=5';
 
 // Namespace import: agar main.js abhi purani hai (createPosterCard nahi hai) tab
 // bhi homepage nahi tootega, New Releases purane cards me dikh jaayenge.

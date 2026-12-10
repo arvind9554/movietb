@@ -1,6 +1,6 @@
-import { db, auth } from './firebase-config.js?v=4';
-import { TELEGRAM_JOIN_URL } from './site-config.js?v=4';
-import { invalidatePublicMovieCaches } from './public-cache-invalidation.js?v=4';
+import { db, auth } from './firebase-config.js?v=5';
+import { TELEGRAM_JOIN_URL } from './site-config.js?v=5';
+import { invalidatePublicMovieCaches } from './public-cache-invalidation.js?v=5';
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import {
   collection,

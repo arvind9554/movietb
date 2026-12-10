@@ -1,4 +1,4 @@
-import { db } from './firebase-config.js?v=4';
+import { db } from './firebase-config.js?v=5';
 import {
   collection,
   documentId,
@@ -9,8 +9,8 @@ import {
   startAfter,
   where
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-import * as mainModule from './main.js?v=4';
-import { registerPublicCacheInvalidation } from './public-cache-invalidation.js?v=4';
+import * as mainModule from './main.js?v=5';
+import { registerPublicCacheInvalidation } from './public-cache-invalidation.js?v=5';
 
 const { createMovieCard } = mainModule;
 // Safety: agar main.js abhi purani ho (createPosterCard nahi hai) to page nahi tootega,

@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="js/theme.js?v=3"></script>
-  <script src="js/voice-search.js?v=2" defer></script>
+  <script src="js/theme.js?v=5"></script>
+  <script src="js/voice-search.js?v=5" defer></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title id="page-title">Blog - MovieTB</title>
@@ -46,8 +46,8 @@
   }
   </script>
 
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/responsive.css?v=5">
 
   <style>
     /* Blog hero poster: portrait/landscape dono ke liye safe */
@@ -203,15 +203,15 @@
     </div>
   </footer>
 
-  <script type="module" src="js/main.js?v=4"></script>
+  <script type="module" src="js/main.js?v=5"></script>
 
   <!-- Blog page logic -->
   <script type="module">
     // Sirf blogs-data static import hai. Firebase neeche dynamic load hota hai,
     // taaki Firebase fail ho to bhi article hamesha dikhe.
     // blogs-data.js update karne par ?v= number badha dena (cache bust).
-    import { blogs } from './js/blogs-data.js?v=4';
-    import { registerPublicCacheInvalidation } from './js/public-cache-invalidation.js?v=4';
+    import { blogs } from './js/blogs-data.js?v=5';
+    import { registerPublicCacheInvalidation } from './js/public-cache-invalidation.js?v=5';
 
     const SITE = 'https://www.movietb.com';
     const HIDE_KEYWORD_LINE = true; // article ke end ki visible "SEO Keywords:" line chhupane ke liye
@@ -320,7 +320,7 @@
       }
 
       const generation = recommendedMoviesCacheGeneration;
-      const { db } = await import('./js/firebase-config.js?v=4');
+      const { db } = await import('./js/firebase-config.js?v=5');
       const { collection, getDocs, query, limit } =
         await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
       const snapshot = await getDocs(query(collection(db, 'movies'), limit(100)));
