@@ -146,6 +146,12 @@ function transliterateDevanagari(value, preserveLongVowels = false) {
   return romanized;
 }
 
+function removeFinalInherentVowel(value) {
+  return value.split(' ').map((word) =>
+    /^[a-z]+a$/.test(word) ? word.slice(0, -1) : word
+  ).join(' ');
+}
+
 function containsSearchToken(text, token) {
   if (/^\d+$/.test(token)) {
     return new RegExp(`(^|[^a-z0-9])${token}($|[^a-z0-9])`).test(text);
@@ -212,7 +218,18 @@ async function performSearch() {
   const cleanQuery = normalizeSearchText(trimmedQuery);
   const romanizedQuery = normalizeSearchText(transliterateDevanagari(cleanQuery));
   const longRomanizedQuery = normalizeSearchText(transliterateDevanagari(cleanQuery, true));
-  const queryVariants = [...new Set([cleanQuery, romanizedQuery, longRomanizedQuery])]
+  const isDevanagariQuery = /[\u0900-\u097f]/.test(cleanQuery);
+  const queryVariants = [...new Set([
+    cleanQuery,
+    romanizedQuery,
+    longRomanizedQuery,
+    ...(isDevanagariQuery
+      ? [
+          normalizeSearchText(removeFinalInherentVowel(romanizedQuery)),
+          normalizeSearchText(removeFinalInherentVowel(longRomanizedQuery))
+        ]
+      : [])
+  ])]
     .filter(Boolean)
     .map((query) => {
       const words = query.split(' ');

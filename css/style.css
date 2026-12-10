@@ -934,6 +934,57 @@ a { color: var(--text-primary); text-decoration: none; }
   pointer-events: none;
 }
 
+.search-box .voice-language-selector {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 1px;
+  margin: 0 4px 0 0;
+  padding: 2px;
+  border: 1px solid #343434;
+  border-radius: 999px;
+  background: #111111;
+}
+
+.search-box .voice-language-selector .voice-language-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 27px;
+  height: 25px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #aab3c2;
+  box-shadow: none;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transform: none;
+}
+
+.search-box .voice-language-selector .voice-language-option[aria-pressed="true"] {
+  background: #3a2023;
+  color: #ffffff;
+}
+
+.search-box .voice-language-selector .voice-language-option:hover:not(:disabled) {
+  color: #ffffff;
+  box-shadow: none;
+  transform: none;
+}
+
+.search-box .voice-language-selector .voice-language-option:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.search-box .voice-language-selector .voice-language-option:disabled {
+  cursor: default;
+}
+
 .voice-search-status {
   flex: 0 0 auto;
   margin: 0 8px 0 2px;
@@ -975,6 +1026,18 @@ a { color: var(--text-primary); text-decoration: none; }
     height: 36px;
     padding: 8px !important;
     font-size: 0;
+  }
+
+  .search-box .voice-language-selector {
+    margin-right: 2px;
+    padding: 1px;
+  }
+
+  .search-box .voice-language-selector .voice-language-option {
+    min-width: 23px;
+    height: 23px;
+    padding: 0 3px !important;
+    font-size: 0.6rem;
   }
 
   .voice-search-status {
@@ -2445,6 +2508,26 @@ body,
 :root[data-theme="day"] .search-box .voice-search-button:focus-visible {
   background: #e2e8f0;
   border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+:root[data-theme="day"] .search-box .voice-language-selector {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+:root[data-theme="day"] .search-box .voice-language-selector .voice-language-option {
+  background: transparent;
+  border-color: transparent;
+  color: #475569;
+}
+
+:root[data-theme="day"] .search-box .voice-language-selector .voice-language-option[aria-pressed="true"] {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+:root[data-theme="day"] .search-box .voice-language-selector .voice-language-option:hover:not(:disabled) {
   color: #0f172a;
 }
 

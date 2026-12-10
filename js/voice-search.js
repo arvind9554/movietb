@@ -1,5 +1,31 @@
 (function () {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const VOICE_LANGUAGE_STORAGE_KEY = 'movietb_voice_lang';
+  const VOICE_LANGUAGES = [
+    { code: 'en-IN', label: 'EN', title: 'English (India)' },
+    { code: 'hi-IN', label: 'HI', title: 'Hindi (India)' }
+  ];
+
+  function getVoiceLanguage() {
+    try {
+      const savedLanguage = localStorage.getItem(VOICE_LANGUAGE_STORAGE_KEY);
+      if (VOICE_LANGUAGES.some((language) => language.code === savedLanguage)) {
+        return savedLanguage;
+      }
+      saveVoiceLanguage('en-IN');
+      return 'en-IN';
+    } catch (error) {
+      return 'en-IN';
+    }
+  }
+
+  function saveVoiceLanguage(language) {
+    try {
+      localStorage.setItem(VOICE_LANGUAGE_STORAGE_KEY, language);
+    } catch (error) {
+      // The selected language still applies for this page when storage is unavailable.
+    }
+  }
 
   function redirectToSearch(query) {
     const cleanQuery = String(query || '').trim().replace(/\s+/g, ' ');
@@ -60,6 +86,38 @@
     voiceButton.title = 'Search by voice (Hindi or English)';
     voiceButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v4m-4 0h8"/></svg>';
 
+    const languageSelector = document.createElement('div');
+    languageSelector.className = 'voice-language-selector';
+    languageSelector.setAttribute('role', 'group');
+    languageSelector.setAttribute('aria-label', 'Voice search language');
+
+    let selectedLanguage = getVoiceLanguage();
+    const languageButtons = VOICE_LANGUAGES.map((language) => {
+      const languageButton = document.createElement('button');
+      languageButton.type = 'button';
+      languageButton.className = 'voice-language-option';
+      languageButton.dataset.language = language.code;
+      languageButton.textContent = language.label;
+      languageButton.title = language.title;
+      languageButton.setAttribute('aria-label', language.title);
+      languageButton.setAttribute('aria-pressed', language.code === selectedLanguage ? 'true' : 'false');
+      languageButton.addEventListener('click', () => {
+        selectedLanguage = language.code;
+        saveVoiceLanguage(selectedLanguage);
+        updateLanguageButtons();
+      });
+      languageSelector.appendChild(languageButton);
+      return languageButton;
+    });
+
+    function updateLanguageButtons() {
+      languageButtons.forEach((languageButton) => {
+        const isSelected = languageButton.dataset.language === selectedLanguage;
+        languageButton.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+        languageButton.disabled = Boolean(recognition);
+      });
+    }
+
     const status = document.createElement('span');
     status.className = 'voice-search-status';
     status.setAttribute('role', 'status');
@@ -67,6 +125,7 @@
     status.hidden = true;
 
     searchBox.insertBefore(voiceButton, searchButton);
+    searchBox.insertBefore(languageSelector, searchButton);
     searchBox.insertBefore(status, searchButton);
 
     let recognition = null;
@@ -79,6 +138,7 @@
       voiceButton.setAttribute('aria-label', isListening ? 'Stop voice search' : 'Search by voice');
       status.hidden = !isListening;
       status.textContent = isListening ? 'Listening…' : '';
+      updateLanguageButtons();
     }
 
     function showError(message) {
@@ -99,7 +159,7 @@
 
       try {
         recognition = new Recognition();
-        recognition.lang = 'hi-IN';
+        recognition.lang = selectedLanguage;
         recognition.interimResults = false;
         recognition.maxAlternatives = 1;
         recognition.onstart = () => setListening(true);
