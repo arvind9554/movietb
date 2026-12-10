@@ -82,6 +82,70 @@ function normalizeSearchText(value) {
   return String(value || '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
+const DEVANAGARI_CONSONANTS = new Map(Object.entries({
+  'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'gh', 'ङ': 'ng',
+  'च': 'ch', 'छ': 'chh', 'ज': 'j', 'झ': 'jh', 'ञ': 'ny',
+  'ट': 't', 'ठ': 'th', 'ड': 'd', 'ढ': 'dh', 'ण': 'n',
+  'त': 't', 'थ': 'th', 'द': 'd', 'ध': 'dh', 'न': 'n',
+  'प': 'p', 'फ': 'ph', 'ब': 'b', 'भ': 'bh', 'म': 'm',
+  'य': 'y', 'र': 'r', 'ल': 'l', 'व': 'v', 'श': 'sh',
+  'ष': 'sh', 'स': 's', 'ह': 'h', 'ळ': 'l',
+  'क़': 'q', 'ख़': 'kh', 'ग़': 'gh', 'ज़': 'z',
+  'ड़': 'r', 'ढ़': 'rh', 'फ़': 'f'
+}));
+
+const DEVANAGARI_VOWELS = new Map(Object.entries({
+  'अ': 'a', 'आ': 'a', 'इ': 'i', 'ई': 'i', 'उ': 'u',
+  'ऊ': 'u', 'ऋ': 'ri', 'ए': 'e', 'ऐ': 'ai', 'ओ': 'o', 'औ': 'au',
+  'ा': 'a', 'ि': 'i', 'ी': 'i', 'ु': 'u', 'ू': 'u',
+  'ृ': 'ri', 'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au',
+  'ं': 'n', 'ँ': 'n', 'ः': 'h', '़': ''
+}));
+
+const DEVANAGARI_LONG_VOWELS = new Map(Object.entries({
+  'आ': 'aa', 'ई': 'ee', 'ऊ': 'oo', 'ा': 'aa', 'ी': 'ee', 'ू': 'oo'
+}));
+
+function transliterateDevanagari(value, preserveLongVowels = false) {
+  const characters = Array.from(value);
+  let romanized = '';
+  const vowelMap = preserveLongVowels
+    ? new Map([...DEVANAGARI_VOWELS, ...DEVANAGARI_LONG_VOWELS])
+    : DEVANAGARI_VOWELS;
+
+  for (let index = 0; index < characters.length; index += 1) {
+    let character = characters[index];
+    if (DEVANAGARI_CONSONANTS.has(character)) {
+      if (characters[index + 1] === '़' &&
+          DEVANAGARI_CONSONANTS.has(`${character}़`)) {
+        character += '़';
+        index += 1;
+      }
+
+      romanized += DEVANAGARI_CONSONANTS.get(character);
+      if (characters[index + 1] === '्') {
+        index += 1;
+      } else if (DEVANAGARI_VOWELS.has(characters[index + 1]) &&
+                 characters[index + 1] !== 'ं' &&
+                 characters[index + 1] !== 'ँ' &&
+                 characters[index + 1] !== 'ः') {
+        romanized += vowelMap.get(characters[index + 1]);
+        index += 1;
+      } else {
+        romanized += 'a';
+      }
+    } else if (DEVANAGARI_VOWELS.has(character)) {
+      romanized += vowelMap.get(character);
+    } else if (character >= '०' && character <= '९') {
+      romanized += String(character.charCodeAt(0) - '०'.charCodeAt(0));
+    } else {
+      romanized += character;
+    }
+  }
+
+  return romanized;
+}
+
 function containsSearchToken(text, token) {
   if (/^\d+$/.test(token)) {
     return new RegExp(`(^|[^a-z0-9])${token}($|[^a-z0-9])`).test(text);
@@ -146,6 +210,20 @@ async function performSearch() {
 
   const trimmedQuery = (searchQuery || '').trim().replace(/\s+/g, ' ');
   const cleanQuery = normalizeSearchText(trimmedQuery);
+  const romanizedQuery = normalizeSearchText(transliterateDevanagari(cleanQuery));
+  const longRomanizedQuery = normalizeSearchText(transliterateDevanagari(cleanQuery, true));
+  const queryVariants = [...new Set([cleanQuery, romanizedQuery, longRomanizedQuery])]
+    .filter(Boolean)
+    .map((query) => {
+      const words = query.split(' ');
+      return {
+        query,
+        words,
+        isMultiWord: words.length > 1,
+        restrictToPrimaryFields: words.length > 1 ||
+          words.some((word) => word.length === 1 || /^\d+$/.test(word))
+      };
+    });
   if (trimmedQuery) {
     const title = `Search "${trimmedQuery}" - MovieTB`;
     const description = `Browse MovieTB search results for ${trimmedQuery}, including movies, trailers and web series.`;
@@ -212,12 +290,6 @@ async function performSearch() {
 
     const has2026 = cleanQuery.includes('2026');
 
-    // Split query words
-    const queryWords = cleanQuery.split(' ');
-    const isMultiWordQuery = queryWords.length > 1;
-    const restrictToPrimaryFields = isMultiWordQuery ||
-      queryWords.some((word) => word.length === 1 || /^\d+$/.test(word));
-
     let filteredMovies = [];
 
     allMovies.forEach((movie) => {
@@ -235,17 +307,33 @@ async function performSearch() {
       const tags = normalizeSearchText(Array.isArray(movie.tags) ? movie.tags.join(' ') : movie.tags);
 
       const fullMovieText = `${title} ${cat} ${lang} ${year} ${desc} ${tags} ${type}`;
-      const hasExactPhraseMatch = containsExactSearchPhrase(primaryText, cleanQuery);
-      const hasAllPrimaryWords = queryWords.every((word) => containsSearchToken(primaryText, word));
-      const hasAllTitleWords = queryWords.every((word) => containsSearchToken(title, word));
-      const hasDirectTitleMatch = hasExactPhraseMatch || hasAllTitleWords;
-      const hasStrictMultiWordMatch = isMultiWordQuery &&
-        (hasExactPhraseMatch || hasAllPrimaryWords);
-      const hasSearchMatch = isMultiWordQuery
-        ? hasStrictMultiWordMatch
-        : restrictToPrimaryFields
-          ? containsSearchToken(primaryText, cleanQuery)
-          : fullMovieText.includes(cleanQuery);
+      const queryMatches = queryVariants.map((variant) => {
+        const hasExactPhraseMatch = containsExactSearchPhrase(primaryText, variant.query);
+        const hasAllPrimaryWords = variant.words.every((word) =>
+          containsSearchToken(primaryText, word)
+        );
+        const hasAllTitleWords = variant.words.every((word) =>
+          containsSearchToken(title, word)
+        );
+        const hasStrictMultiWordMatch = variant.isMultiWord &&
+          (hasExactPhraseMatch || hasAllPrimaryWords);
+        const hasSearchMatch = variant.isMultiWord
+          ? hasStrictMultiWordMatch
+          : variant.restrictToPrimaryFields
+            ? containsSearchToken(primaryText, variant.query)
+            : fullMovieText.includes(variant.query);
+
+        return {
+          ...variant,
+          hasExactPhraseMatch,
+          hasAllPrimaryWords,
+          hasAllTitleWords,
+          hasDirectTitleMatch: hasExactPhraseMatch || hasAllTitleWords,
+          hasSearchMatch
+        };
+      });
+      const hasDirectTitleMatch = queryMatches.some((match) => match.hasDirectTitleMatch);
+      const matchedQuery = queryMatches.find((match) => match.hasSearchMatch);
 
       // 🛑 STRICT EXCLUSIONS (Bypass if query matches movie title)
       if (!hasDirectTitleMatch) {
@@ -260,14 +348,14 @@ async function performSearch() {
         }
       }
 
-      if (!hasSearchMatch) return;
+      if (!matchedQuery) return;
 
       let score = 0;
-      if (title === cleanQuery) score = 400;
-      else if (title.startsWith(cleanQuery)) score = 350;
-      else if (hasExactPhraseMatch) score = 300;
-      else if (hasAllTitleWords) score = 200;
-      else if (hasAllPrimaryWords) score = 100;
+      if (title === matchedQuery.query) score = 400;
+      else if (title.startsWith(matchedQuery.query)) score = 350;
+      else if (matchedQuery.hasExactPhraseMatch) score = 300;
+      else if (matchedQuery.hasAllTitleWords) score = 200;
+      else if (matchedQuery.hasAllPrimaryWords) score = 100;
       else score = 10;
 
       filteredMovies.push({ movie, score });
