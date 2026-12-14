@@ -10,10 +10,7 @@
   <title id="page-title">Download - MovieTB</title>
   <link rel="canonical" href="https://www.movietb.com/download" />
   <link rel="icon" type="image/svg+xml" href="https://www.movietb.com/assets/images/logo.png" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-KTG82NK7YD"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" media="print" onload="this.media='all'">
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
@@ -28,12 +25,13 @@
     .dl-wrap { max-width: 760px; margin: 28px auto 10px; }
 
     .dl-card {
-      background: linear-gradient(180deg, #181818 0%, #141414 100%);
-      border: 1px solid #262626;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
       border-radius: 14px;
       padding: 28px;
       box-shadow: 0 10px 30px rgba(0,0,0,0.4);
       text-align: center;
+      color: var(--text-primary);
     }
 
     .dl-movie {
@@ -43,7 +41,7 @@
       text-align: left;
       padding-bottom: 22px;
       margin-bottom: 24px;
-      border-bottom: 1px solid #262626;
+      border-bottom: 1px solid var(--border);
     }
 
     .dl-poster {
@@ -51,17 +49,17 @@
       height: 104px;
       object-fit: cover;
       border-radius: 8px;
-      border: 1px solid #262626;
-      background: #0f0f0f;
+      border: 1px solid var(--border);
+      background: var(--bg);
       flex-shrink: 0;
     }
 
-    .dl-title { font-size: 1.25rem; font-weight: 800; color: #fff; line-height: 1.3; }
-    .dl-meta { margin-top: 6px; font-size: 0.85rem; color: #888; }
+    .dl-title { font-size: 1.25rem; font-weight: 800; color: var(--text-primary); line-height: 1.3; }
+    .dl-meta { margin-top: 6px; font-size: 0.85rem; color: var(--text-secondary); }
 
     .dl-ring { position: relative; width: 130px; height: 130px; margin: 0 auto 14px; }
     .dl-ring svg { transform: rotate(-90deg); }
-    .dl-ring-bg { stroke: #262626; }
+    .dl-ring-bg { stroke: var(--border); }
     .dl-ring-fg {
       stroke: var(--accent);
       stroke-linecap: round;
@@ -72,10 +70,10 @@
     .dl-ring-num {
       position: absolute; inset: 0;
       display: flex; align-items: center; justify-content: center;
-      font-size: 2.4rem; font-weight: 800; color: #fff;
+      font-size: 2.4rem; font-weight: 800; color: var(--text-primary);
     }
 
-    .dl-msg { color: #bbb; font-size: 0.95rem; min-height: 1.5em; }
+    .dl-msg { color: var(--text-secondary); font-size: 0.95rem; min-height: 1.5em; }
     .dl-msg.warn { color: #f5c518; }
     .dl-msg.error { color: #f87171; }
 
@@ -104,8 +102,8 @@
       display: none;
       max-width: 760px;
       margin: 18px auto 0;
-      background: linear-gradient(180deg, #181818 0%, #141414 100%);
-      border: 1px solid #262626;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
       border-radius: 14px;
       padding: 12px;
     }
@@ -166,7 +164,7 @@
 
         <div id="dl-content" style="display:none;">
           <div class="dl-movie">
-            <img class="dl-poster" id="dl-poster" src="assets/images/placeholder.jpg" alt="">
+            <img class="dl-poster" id="dl-poster" src="assets/images/placeholder.jpg" alt="" loading="lazy" decoding="async">
             <div>
               <div class="dl-title" id="dl-title"></div>
               <div class="dl-meta" id="dl-meta"></div>
@@ -207,21 +205,8 @@
   </main>
 
 <!-- Ads Section -->
-  <div style="text-align: center; margin: 20px 0;">
-    <script>
-      atOptions = {
-        'key' : 'd5880242ed90264e3eb8a6a3e9f527a6',
-        'format' : 'iframe',
-        'height' : 60,
-        'width' : 468,
-        'params' : {}
-      };
-    </script>
-    <script src="https://www.highperformanceformat.com/d5880242ed90264e3eb8a6a3e9f527a6/invoke.js"></script>
-  </div>
-
-<script async fetchpriority="high" data-cfasync="false" src="https://bancadeltempoidea.org/21/761366eff2a986a8f8e673616749a700"></script>
-<div id="container-761366eff2a986a8f8e673616749a700"></div>
+  <div id="highperformance-ad-container" style="text-align: center; margin: 20px 0;"></div>
+  <div id="container-761366eff2a986a8f8e673616749a700"></div>
 
   <footer class="site-footer">
     <div class="footer-glow" aria-hidden="true"></div>
@@ -249,13 +234,19 @@
     </div>
     <p class="footer-legal">All content embedded legally from public domains / YouTube.</p>
     <div class="footer-divider" aria-hidden="true"></div>
+    <div class="social-links-wrapper">
+      <p class="social-title">Follow Us / Connect With Us</p>
+      <div class="social-icons">
+        <a href="https://instagram.com/movietb_" target="_blank" rel="noopener" aria-label="Instagram" class="social-btn instagram"><i class="fa-brands fa-instagram"></i></a>
+        <a href="https://www.facebook.com/profile.php?id=61593529134134" target="_blank" rel="noopener" aria-label="Facebook" class="social-btn facebook"><i class="fa-brands fa-facebook-f"></i></a>
+        <a href="https://tg.me/movietbofficial" target="_blank" rel="noopener" aria-label="Telegram" class="social-btn telegram"><i class="fa-brands fa-telegram"></i></a>
+      </div>
+    </div>
     <div class="footer-bottom">
       <p class="footer-copy">&copy; 2026 MovieTB. All rights reserved.</p>
       <p class="developer-credit">Developer : Arvind Kumar Pandey</p>
     </div>
   </footer>
-
-  <script type="module" src="js/main.js?v=5"></script>
 
   <script type="module">
     import { db } from './js/firebase-config.js?v=5';
@@ -273,14 +264,14 @@
     });
 
     async function getCachedDownloadMovie(movieId) {
-      const cacheKey = `movietb:download:movie:${encodeURIComponent(movieId)}:v4`;
+      const cacheKey = `movietb:download:movie:${encodeURIComponent(movieId)}:v5`;
       const now = Date.now();
       const memoryEntry = downloadMovieMemoryCache.get(cacheKey);
       if (memoryEntry && memoryEntry.expiresAt > now) return memoryEntry.value;
       downloadMovieMemoryCache.delete(cacheKey);
 
       try {
-        const serialized = localStorage.getItem(cacheKey);
+        const serialized = sessionStorage.getItem(cacheKey);
         if (serialized) {
           const entry = JSON.parse(serialized);
           const isValidMovie = entry && (entry.value === null ||
@@ -290,10 +281,10 @@
             downloadMovieMemoryCache.set(cacheKey, entry);
             return entry.value;
           }
-          localStorage.removeItem(cacheKey);
+          sessionStorage.removeItem(cacheKey);
         }
       } catch (error) {
-        console.warn('[MovieTB] Download cache read failed; fetching the movie.', error);
+        console.warn('[MovieTB] Download session cache read failed; fetching the movie.', error);
       }
 
       const generation = downloadCacheGeneration;
@@ -306,9 +297,9 @@
       const entry = { expiresAt: Date.now() + DOWNLOAD_CACHE_TTL_MS, value };
       downloadMovieMemoryCache.set(cacheKey, entry);
       try {
-        localStorage.setItem(cacheKey, JSON.stringify(entry));
+        sessionStorage.setItem(cacheKey, JSON.stringify(entry));
       } catch (error) {
-        console.warn('[MovieTB] Download cache write failed; keeping the movie in memory.', error);
+        console.warn('[MovieTB] Download session cache write failed; keeping the movie in memory.', error);
       }
       return value;
     }
@@ -335,6 +326,23 @@
     const $ = (id) => document.getElementById(id);
     const params = new URLSearchParams(window.location.search);
     const movieId = params.get('id');
+    const searchInput = $('search-input');
+    const searchButton = $('search-btn');
+
+    function performSearch() {
+      const query = searchInput ? searchInput.value.trim() : '';
+      if (query) window.location.href = `search.html?q=${encodeURIComponent(query)}`;
+    }
+
+    if (searchButton) searchButton.addEventListener('click', performSearch);
+    if (searchInput) {
+      searchInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          performSearch();
+        }
+      });
+    }
 
     function showError(text) {
       const loading = $('dl-loading');
@@ -534,9 +542,49 @@
       });
     }
 
-    async function init() {
-      loadAds();
+    function loadDeferredExternalAds() {
+      window.atOptions = {
+        key: 'd5880242ed90264e3eb8a6a3e9f527a6',
+        format: 'iframe',
+        height: 60,
+        width: 468,
+        params: {}
+      };
 
+      const highPerformanceScript = document.createElement('script');
+      highPerformanceScript.src = 'https://www.highperformanceformat.com/d5880242ed90264e3eb8a6a3e9f527a6/invoke.js';
+      highPerformanceScript.async = true;
+      highPerformanceScript.onerror = () => console.warn('[download] High-performance ad script failed to load.');
+      $('highperformance-ad-container').appendChild(highPerformanceScript);
+
+      [
+        'https://bancadeltempoidea.org/21/761366eff2a986a8f8e673616749a700',
+        'https://bancadeltempoidea.org/14/be7defe6d6b01a9c99ea111dd92b636d',
+        'https://unfoldedtrade.com/bvX/VTsRd.GblT0RYoWMcV/be/mB9Mu/ZsUfltk/PmTZcpz/NbT/Q/w/NQz/MKt-Nxz/MV1gNvDDAx3SNgwr'
+      ].forEach((src) => {
+        loadScript(src).catch((err) => {
+          console.warn('[download] Ad script load failed:', err);
+        });
+      });
+
+      loadScript('https://www.googletagmanager.com/gtag/js?id=G-KTG82NK7YD').catch((err) => {
+        console.warn('[download] Analytics script load failed:', err);
+      });
+    }
+
+    function scheduleNonCriticalScripts() {
+      const load = () => {
+        loadAds();
+        loadDeferredExternalAds();
+      };
+      if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(load, { timeout: 2500 });
+      } else {
+        window.setTimeout(load, 1000);
+      }
+    }
+
+    async function init() {
       if (!movieId) {
         showError('Download link galat hai (movie ID nahi mili).');
         return;
@@ -570,6 +618,7 @@
         }
 
         startCountdown(movie);
+        scheduleNonCriticalScripts();
       } catch (err) {
         console.error('Download page load failed:', err);
         showError('Kuch gadbad ho gayi. Page refresh karke dobara try karein.');
@@ -578,22 +627,6 @@
 
     init();
   </script>
-
-<script data-cfasync="false" src="https://bancadeltempoidea.org/14/be7defe6d6b01a9c99ea111dd92b636d"></script>
-
-
-<script>
-(function(exco){
-var d = document,
-    s = d.createElement('script'),
-    l = d.currentScript || d.scripts[d.scripts.length - 1];
-s.settings = exco || {};
-s.src = "\/\/unfoldedtrade.com\/bvX\/VTsRd.GblT0RYoWMcV\/be\/mB9Mu\/ZsUfltk\/PmTZcpz\/NbT\/Q\/w\/NQz\/MKt-Nxz\/MV1gNvDDAx3SNgwr";
-s.async = true;
-s.referrerPolicy = 'no-referrer-when-downgrade';
-l.parentNode.insertBefore(s, l);
-})({})
-</script>
 
 </body>
 </html>
