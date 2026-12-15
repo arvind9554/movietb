@@ -2,6 +2,17 @@
   const storageKey = 'movietb_theme';
   const root = document.documentElement;
 
+  const CATEGORIES_DRAWER_LINKS = `
+    <a href="category.html?cat=latest-trailers">Trailers</a>
+    <a href="category.html?cat=new-releases">New Releases</a>
+    <a href="category.html?cat=hollywood-english">Hollywood (English)</a>
+    <a href="category.html?cat=south-dubbed-movies">Bollywood</a>
+    <a href="category.html?cat=classic-cinema">Hollywood (Hindi)</a>
+    <a href="category.html?cat=movie-reviews">Web Series</a>
+    <a href="category.html?cat=story-tv">Story TV</a>
+    <a href="category.html?cat=bhojpuri-movies">Bhojpuri Movies</a>
+  `;
+
   function getTheme() {
     try {
       return localStorage.getItem(storageKey) === 'day' ? 'day' : 'night';
@@ -56,6 +67,20 @@
     });
   }
 
+  function syncDrawerToCategories(drawer) {
+    if (!drawer || drawer.dataset.categoriesSynced === 'true') return;
+    const titleEl = drawer.querySelector('.sidebar-header span');
+    const linksContainer = drawer.querySelector('.sidebar-links');
+    if (titleEl) titleEl.textContent = 'Categories';
+    if (linksContainer) {
+      linksContainer.setAttribute('aria-label', 'Categories links');
+      linksContainer.innerHTML = CATEGORIES_DRAWER_LINKS;
+      linksContainer.appendChild(createEarnLink());
+    }
+    drawer.setAttribute('aria-label', 'Categories');
+    drawer.dataset.categoriesSynced = 'true';
+  }
+
   function ensureMobileEarnNavigation() {
     const navbar = document.querySelector('.navbar');
     if (!navbar) return;
@@ -93,20 +118,21 @@
       drawer.id = 'mobile-navigation-drawer';
       drawer.setAttribute('role', 'dialog');
       drawer.setAttribute('aria-modal', 'true');
-      drawer.setAttribute('aria-label', 'Mobile navigation');
+      drawer.setAttribute('aria-label', 'Categories');
       drawer.innerHTML = `
         <div class="sidebar-header">
-          <span>Navigation</span>
+          <span>Categories</span>
           <button class="sidebar-close mobile-navigation-close" type="button" aria-label="Close navigation">&times;</button>
         </div>
-        <nav class="sidebar-links" aria-label="Mobile navigation links">
-          <a href="index.html">Home</a>
-          <a href="blog.html">Blog</a>
-          <a href="about.html">About</a>
+        <nav class="sidebar-links" aria-label="Categories links">
+          ${CATEGORIES_DRAWER_LINKS}
         </nav>
       `;
       drawer.querySelector('.sidebar-links').appendChild(createEarnLink());
+      drawer.dataset.categoriesSynced = 'true';
       document.body.append(overlay, drawer);
+    } else {
+      syncDrawerToCategories(drawer);
     }
   }
 
@@ -126,21 +152,38 @@
 
   applyTheme(getTheme());
 
-  function mountButtons() {
-    ensureNavigationLinks();
-    document.querySelectorAll('.navbar').forEach((navbar) => {
-      if (navbar.querySelector('.theme-toggle')) return;
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'theme-toggle';
-      button.setAttribute('aria-label', 'Toggle day/night theme');
+  let isMounting = false;
+  let observerTimer = null;
 
-      const navLinks = navbar.querySelector('.nav-links');
-      if (navLinks) navLinks.appendChild(button);
-      else navbar.appendChild(button);
-    });
-    ensureMobileEarnNavigation();
-    updateButtons(root.getAttribute('data-theme') || getTheme());
+  function mountButtons() {
+    if (isMounting) return;
+    isMounting = true;
+    try {
+      ensureNavigationLinks();
+      document.querySelectorAll('.navbar').forEach((navbar) => {
+        if (navbar.querySelector('.theme-toggle')) return;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'theme-toggle';
+        button.setAttribute('aria-label', 'Toggle day/night theme');
+
+        const navLinks = navbar.querySelector('.nav-links');
+        if (navLinks) navLinks.appendChild(button);
+        else navbar.appendChild(button);
+      });
+      ensureMobileEarnNavigation();
+      updateButtons(root.getAttribute('data-theme') || getTheme());
+    } finally {
+      isMounting = false;
+    }
+  }
+
+  function scheduleMount() {
+    if (observerTimer) return;
+    observerTimer = setTimeout(() => {
+      observerTimer = null;
+      mountButtons();
+    }, 50);
   }
 
   document.addEventListener('click', (event) => {
@@ -152,6 +195,7 @@
       const drawer = document.getElementById('mobile-navigation-drawer');
       const overlay = document.getElementById('mobile-navigation-overlay');
       if (!drawer || !overlay) return;
+      syncDrawerToCategories(drawer);
       const isOpen = drawer.classList.toggle('active');
       overlay.classList.toggle('active', isOpen);
       menuToggle.classList.toggle('active', isOpen);
@@ -187,7 +231,7 @@
     mountButtons();
   }
 
-  new MutationObserver(mountButtons).observe(document.documentElement, {
+  new MutationObserver(scheduleMount).observe(document.documentElement, {
     childList: true,
     subtree: true
   });

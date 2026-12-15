@@ -66,7 +66,7 @@ a { color: var(--text-primary); text-decoration: none; }
 .navbar-left {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 10px;
 }
 
 .logo a { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.5px; }
@@ -84,7 +84,7 @@ a { color: var(--text-primary); text-decoration: none; }
 }
 
 .mobile-nav-menu-toggle {
-  display: none;
+  display: inline-flex;
 }
 
 .menu-toggle span {
